@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+from urllib.parse import unquote
 import binascii
 
 from flask import Blueprint, jsonify, request
@@ -68,6 +69,9 @@ def submit_file():
 
 @bp.get("/scan/file/analysis/<analysis_id>")
 def file_analysis(analysis_id: str):
+    # VirusTotal ids end in "=="; behind Vercel's rewrite the browser's %3D arrives encoded twice
+    for _ in range(2):
+        analysis_id = unquote(analysis_id)
     if not analysis_id.replace("-", "").replace("=", "").isalnum() or len(analysis_id) > 200:
         raise InputError("err_bad_request")
     result = container().file_scanner.poll(analysis_id)

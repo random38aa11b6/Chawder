@@ -22,7 +22,7 @@ function browserFacts() {
     : /iPhone OS ([\d_]+)/.test(ua) ? 'iOS ' + RegExp.$1.replace(/_/g, '.') : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : '?';
   let gpu = null;
   try { const gl = document.createElement('canvas').getContext('webgl'); const ext = gl && gl.getExtension('WEBGL_debug_renderer_info'); if (ext) gpu = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL).replace(/ANGLE \(|\)$/g, '').slice(0, 60); } catch (e) { /* blocked */ }
-  return { browser, os, screen: `${screen.width} × ${screen.height} @${devicePixelRatio}x`, tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  return { browser, os, screen: `${screen.width} × ${screen.height} @${+devicePixelRatio.toFixed(2)}x`, tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
     langs: (navigator.languages || [navigator.language]).slice(0, 3).join(', '), cores: navigator.hardwareConcurrency || null,
     memory: navigator.deviceMemory ? navigator.deviceMemory + ' GB' : null, gpu, touch: navigator.maxTouchPoints > 0 };
 }

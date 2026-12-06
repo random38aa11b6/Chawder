@@ -55,7 +55,7 @@ C.ready.then(() => {
           catch (err) { res.textContent = C.errorText(err); }
         };
         row.append(dec, res); lane.appendChild(row);
-        const note = document.createElement('p'); note.className = 'hint'; note.style.gridColumn = '2'; note.textContent = t('pw_cipher_note');
+        const note = document.createElement('p'); note.className = 'hint lane-note'; note.textContent = t('pw_cipher_note');
         lane.appendChild(note);
       }
       race.appendChild(lane);

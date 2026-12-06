@@ -150,8 +150,8 @@ dialog p{color:var(--ink2)}
 .quick input{flex:1;border:0;background:transparent;outline:none;padding:10px 12px;font-size:17px}
 .quick .attach{width:44px;height:44px}
 .quick-hint{color:var(--mute);font-size:14px;margin-top:12px}
-@media (max-width:999px){.hero{align-items:end;min-height:auto}.hero-in{padding-top:min(52vw,440px)}}
-.section{padding:110px 0 0}
+@media (max-width:999px){.hero{align-items:end;min-height:auto}.hero-in{padding-top:calc(92px + min(22vw,190px) + min(20.4vw,180px))}} /* eye (fx.js): 30 + cy + 0.6*hw + caption */
+.section{padding-top:110px}
 .section-head{max-width:640px;margin-bottom:36px}
 .section-head h2{font-size:clamp(28px,3.4vw,44px)}
 .section-head p{color:var(--mute);margin-top:12px;font-size:17px}
@@ -160,7 +160,8 @@ dialog p{color:var(--ink2)}
 .term-bar{display:flex;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .term-bar i{width:10px;height:10px;border-radius:50%;background:var(--raise)}
 .term pre{margin:0;padding:20px 22px 24px;font:14.5px/1.75 var(--mono);color:var(--ink2);min-height:22em;white-space:pre-wrap;direction:ltr;text-align:left}
-.term .k{color:var(--faint)}.term .v{color:var(--mint)}.term .w{color:var(--amber)}
+.term pre>div{display:flex;align-items:baseline}.term pre>div>.k{flex:none}.term pre>div>.v,.term pre>div>.w{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}.term pre>div>.cursor{flex:none}
+.term .k{color:var(--faint);white-space:pre}.term .v{color:var(--mint)}.term .w{color:var(--amber)}
 .term pre .cursor{display:inline-block;width:.6em;height:1.1em;background:var(--mint);vertical-align:-3px;animation:blink 1s steps(2) infinite}
 .term .end{color:var(--ink);font-family:var(--ff)}
 @keyframes blink{50%{opacity:0}}
@@ -316,8 +317,9 @@ body.glitch main{animation:glitch .38s steps(2) 2}
 .lane.weak .time{color:var(--coral)}
 .lane.shatter .track{animation:shatter .6s steps(3) both}
 @keyframes shatter{30%{transform:translateX(-5px) rotate(-.6deg)}60%{transform:translateX(4px) rotate(.5deg)}100%{transform:none;border-color:var(--coral)}}
+.lane .lane-note{grid-column:2}
 .lane .out{grid-column:2;font:12.5px var(--mono);color:var(--faint);overflow-wrap:anywhere;direction:ltr;text-align:left}
-@media (max-width:600px){.lane{grid-template-columns:1fr}.lane .out{grid-column:1}}
+@media (max-width:600px){.lane{grid-template-columns:1fr}.lane .out,.lane .cipher-row,.lane .lane-note{grid-column:1}}
 .cipher-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;grid-column:2}
 
 /* face HUD */

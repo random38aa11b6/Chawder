@@ -1,3 +1,4 @@
+import pytest
 import base64
 import io
 
@@ -176,3 +177,14 @@ def test_escaped_provider_error_is_503(db, app_settings):
     c = make_container(db, app_settings, url_scanner=Down())
     r = create_app(app_settings, c).test_client().post("/api/scan/link", json={"url": "x.com"})
     assert r.status_code == 503 and r.get_json() == {"error": "err_provider"}
+
+
+@pytest.mark.parametrize("path", ["NjY6MTc5Ng==", "NjY6MTc5Ng%3D%3D", "NjY6MTc5Ng%253D%253D"])
+def test_analysis_id_survives_encoding(client, path):
+    # VirusTotal ids end in "=="; Vercel's rewrite encodes the browser's %3D a second time
+    r = client.get("/api/scan/file/analysis/" + path)
+    assert r.status_code == 200 and r.get_json()["verdict"] == "incomplete"
+
+
+def test_analysis_id_still_rejects_junk(client):
+    assert client.get("/api/scan/file/analysis/abc%253Cscript").status_code == 400
