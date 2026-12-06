@@ -117,12 +117,12 @@ function globe(origin) {
   const draw = now => {
     requestAnimationFrame(draw);
     if (!visible || document.hidden || !W) return;
-    prog += (target - prog) * (C.reduce ? 1 : 0.12);
+    prog += (target - prog) * (C.reduce ? 1 : 0.06);
     if (!dropped && prog > 0.02) { dropped = true; C.sound && C.sound.play('whoosh'); }
     if (prog < 0.005) dropped = false;
     for (const el of reveals) el.classList.toggle('on', prog >= +el.dataset.at);
     // scrolling turns the globe; dragging adds momentum; it always drifts a little
-    const scrollSpin = prog * Math.PI * 2.4;
+    const scrollSpin = prog * Math.PI * 1.1;
     if (!drag) { spin += vel; vel *= 0.94; }
     spin += (scrollSpin - lastScrollSpin) + (C.reduce ? 0 : 0.0016); lastScrollSpin = scrollSpin;
     const L = layout(prog);

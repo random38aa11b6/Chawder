@@ -1,7 +1,8 @@
-<!--meta {"title":"File antivirus · Chawder","desc":"Check a file against 70 antivirus engines and spot disguised or dangerous files.","page":"file","titleKey":"tool_file","scripts":["js/pages/file.js"]} -->
+<!--meta {"title":"File antivirus · Chawder","desc":"Check a file against 70 antivirus engines and spot disguised or dangerous files.","page":"file","titleKey":"tool_file","scripts":["js/heroes.js","js/pages/file.js"]} -->
 <div class="wrap">
-  <header class="tool-head"><svg class="glyph" aria-hidden="true"><use href="#i-file"/></svg>
-    <div><h1 data-i18n="tool_file" data-decrypt>File antivirus</h1><p data-i18n="file_lede"></p></div></header>
+  <header class="tool-head has-hero"><svg class="glyph" aria-hidden="true"><use href="#i-file"/></svg>
+    <div><h1 data-i18n="tool_file" data-decrypt>File antivirus</h1><p data-i18n="file_lede"></p></div>
+    <div class="tool-hero" data-hero="file" aria-hidden="true"><canvas></canvas></div></header>
   <div class="ws">
     <div class="card">
       <label class="dropzone" id="zone">

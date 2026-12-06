@@ -110,54 +110,161 @@ function findings(result) {
 }
 
 /* ---------- 4. tool panels ---------- */
-function xray(d) {
+/* Runs fn once, the first time el scrolls into view. */
+function whenSeen(el, fn) {
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); fn(); } }, { threshold: 0.3 });
+  io.observe(el);
+}
+/* Link X-ray: the link types itself in, a beam passes, then each piece drops out of the link into a row
+   that says what it means; the real destination comes with its age counting up. */
+function xray(d, verdict) {
   if (!d.parts || !d.parts.length) return null;
-  const wrap = el('div', 'chips');
+  const bad = ['known_phishing', 'known_malware', 'suspicious'].includes(verdict);
   const sub = d.parts.find(p => p.label === 'subdomain'), subLen = sub ? sub.text.length : -1;
   const marks = new Set(d.homoglyph_positions || []);
-  for (const p of d.parts) {
-    const chip = el('div', 'xchip ' + p.label);
+  const box = el('div', 'xr2'); box.setAttribute('dir', 'ltr');
+  const url = el('div', 'xr-url'), beam = el('div', 'xr-beam'), rows = el('div', 'xr-rows');
+  box.append(url, beam, rows);
+  const tone = p => p.label === 'domain' ? (bad ? 'real-bad' : 'real') : p.label === 'protocol' ? (p.text.startsWith('https') ? 'ok' : 'warn') : p.label === 'subdomain' && bad ? 'warn' : 'plain';
+  const why = p => {
+    if (p.label === 'protocol') return t(p.text.startsWith('https') ? 'xr_protocol_https' : 'xr_protocol_http');
+    if (p.label === 'domain') return t(bad ? 'xr_domain_bad' : 'xr_domain_ok');
+    return C.has('xr_' + p.label) ? t('xr_' + p.label) : t('xr_other');
+  };
+  const spans = d.parts.map(p => { const sp = el('span', 'xp-' + tone(p)); url.appendChild(sp); return sp; });
+  const ageText = () => {
+    if (!d.domain_created) return null;
+    const days = Math.max(0, Math.round((Date.now() - new Date(d.domain_created).getTime()) / 864e5));
+    return days >= 730 ? ['xr_age_years', Math.floor(days / 365.25)] : ['xr_age', days];
+  };
+  d.parts.forEach((p, i) => {
+    const row = el('div', 'xr-row xr-' + tone(p));
+    const chip = el('div', 'xr-chip');
     chip.appendChild(el('small', null, t('part_' + p.label)));
     const code = el('code');
     const offset = p.label === 'subdomain' ? 0 : p.label === 'domain' ? (sub ? subLen + 1 : 0) : null;
-    [...p.text].forEach((ch, i) => {
-      if (offset != null && marks.has(offset + i)) { const m = el('mark', null, ch); m.title = t('homoglyph_char', { ch: 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') }); code.appendChild(m); }
+    [...p.text].forEach((ch, k) => {
+      if (offset != null && marks.has(offset + k)) { const m = el('mark', null, ch); m.title = t('homoglyph_char', { ch: 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') }); code.appendChild(m); }
       else code.appendChild(document.createTextNode(ch));
     });
-    chip.appendChild(code); wrap.appendChild(chip);
-  }
-  const p = panel('xray_title', wrap);
-  if (marks.size) p.appendChild(el('p', 'hint', t('xray_homoglyph', { n: marks.size })));
-  else p.appendChild(el('p', 'hint', t('xray_hint')));
+    chip.appendChild(code);
+    const txt = el('div', 'xr-txt'); txt.setAttribute('dir', document.documentElement.dir || 'ltr');
+    txt.appendChild(el('p', null, why(p)));
+    if (p.label === 'domain' && ageText()) {
+      const [key, n] = ageText();
+      const age = el('div', 'xr-age'); const num = el('b', null, '0'); num.dataset.n = n;
+      const parts = t(key, { n: '\u0000' }).split('\u0000');
+      age.append(document.createTextNode(parts[0] || ''), num, document.createTextNode(parts[1] || ''));
+      txt.appendChild(age);
+    }
+    row.append(chip, txt); rows.appendChild(row);
+  });
+  const play = async () => {
+    const total = d.parts.reduce((n, p) => n + p.text.length, 0), per = Math.max(8, Math.min(30, 1300 / total));
+    for (let i = 0; i < d.parts.length; i++) {
+      const shown = d.parts[i].text + (d.parts[i].label === 'subdomain' ? '.' : '');
+      for (const ch of shown) { spans[i].textContent += ch; if (!C.reduce) await sleep(per); }
+      if (C.reduce) spans[i].textContent = shown;
+    }
+    spans.forEach((sp, i) => { sp.textContent = ''; sp.appendChild(rows.children[i].querySelector('code').cloneNode(true)); if (d.parts[i].label === 'subdomain') sp.appendChild(document.createTextNode('.')); });
+    await sleep(200);
+    beam.classList.add('go'); C.sound.play('scan');
+    await sleep(800);
+    box.classList.add('split');
+    for (let i = 0; i < rows.children.length; i++) {
+      const row = rows.children[i], chip = row.firstChild;
+      row.classList.add('in');
+      if (!C.reduce) {   // the piece drops out of the link into its row
+        const a = spans[i].getBoundingClientRect(), b = chip.getBoundingClientRect();
+        chip.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(.9)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }],
+          { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        spans[i].animate([{ opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }], { duration: 650 });
+      }
+      await sleep(300); C.sound.play(row.classList.contains('xr-real-bad') ? 'danger' : 'blip');
+      const num = row.querySelector('.xr-age b');
+      if (num) { const n = +num.dataset.n, steps = Math.min(n, 40); for (let k = 1; k <= steps; k++) { num.textContent = C.fmtNum(Math.round(n * k / steps)); await sleep(30); } }
+      await sleep(180);
+    }
+  };
+  const p = panel('xray_title', box);
+  p.appendChild(el('p', 'hint', marks.size ? t('xray_homoglyph', { n: marks.size }) : t('xray_hint')));
+  whenSeen(box, play);
   return p;
+}
+/* Website grade: a dot-grid sweep, one row per check, then the grade letter lands. */
+function sweep(checks, done) {
+  const wrap = el('div', 'sweep'), cv = el('canvas'); wrap.appendChild(cv);
+  wrap.setAttribute('aria-hidden', 'true');
+  const rowH = 36, H = checks.length * rowH + 18;
+  wrap.style.height = H + 'px';
+  const color = c => c.passed === true ? '#70d8a7' : c.passed === false ? '#ff4d5e' : '#5b6275';
+  const word = c => t(c.passed === true ? 'sw_pass' : c.passed === false ? 'sw_fail' : 'sw_na');
+  const name = c => C.has('cs_' + c.id) ? t('cs_' + c.id) : c.id;
+  const rtl = document.documentElement.dir === 'rtl';
+  let t0 = 0, lastRow = -1, raf = 0, finished = false;
+  const frame = now => {
+    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = r.width;
+    if (cv.width !== Math.round(W * dpr)) { cv.width = W * dpr; cv.height = H * dpr; }
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+    const label = Math.min(190, W * 0.42), gridW = W - label - 24, cols = Math.max(8, Math.floor(gridW / 9));
+    const p = C.reduce ? 1 : Math.min(1, (now - t0) / (900 + checks.length * 260));
+    const lx = 12 + p * cols * 9;
+    checks.forEach((c, i) => {
+      const y = 9 + rowH * i + rowH / 2, start = 0.15 + 0.8 * i / checks.length, reached = p >= start;
+      if (reached && i > lastRow) { lastRow = i; C.sound.play(c.passed === false ? 'blip' : 'key'); }
+      for (let k = 0; k < cols; k++) {
+        const px = 12 + k * 9, lit = px < lx && reached, wob = Math.sin(k * 0.35 + i + now / 500) * 0.5 + 0.5;
+        x.globalAlpha = lit ? 0.3 + wob * 0.6 : px < lx ? 0.22 : 0.12;
+        x.fillStyle = lit ? color(c) : '#5b6275';
+        for (const dy of [-5, 0, 5]) { x.beginPath(); x.arc(rtl ? W - px : px, y + dy, 1.4, 0, 7); x.fill(); }
+      }
+      x.globalAlpha = 1; x.textAlign = rtl ? 'right' : 'left';
+      const tx = rtl ? label : W - label;
+      x.font = '500 12.5px ' + getComputedStyle(document.body).fontFamily; x.fillStyle = reached ? '#d6d3d4' : '#5b6275';
+      x.fillText(name(c), tx, y - 3);
+      x.font = '500 11px "Geist Mono", monospace'; x.fillStyle = reached ? color(c) : '#3a4256';
+      x.fillText(reached ? word(c) : '…', tx, y + 12);
+    });
+    if (p < 1) {
+      const sx = rtl ? W - lx : lx, g = x.createLinearGradient(sx + (rtl ? 60 : -60), 0, sx, 0);
+      g.addColorStop(0, 'rgba(112,216,167,0)'); g.addColorStop(1, 'rgba(112,216,167,.32)');
+      x.fillStyle = g; x.fillRect(rtl ? sx : sx - 60, 0, 60, H); x.fillStyle = '#70d8a7'; x.fillRect(sx - 1, 0, 2, H);
+    } else if (!finished) { finished = true; done(); }
+    raf = requestAnimationFrame(frame);
+  };
+  new IntersectionObserver(([e]) => { cancelAnimationFrame(raf); if (e.isIntersecting) { if (!t0) t0 = performance.now(); raf = requestAnimationFrame(frame); } }, { threshold: 0.25 }).observe(wrap);
+  return wrap;
 }
 function grade(site) {
   if (!site) return null;
   const top = el('div', 'grade');
   const graded = site.grade != null;
-  const letter = el('div', 'grade-letter ' + (graded ? 'g-' + site.grade : 'g-na'), graded ? site.grade : '—');
+  const letter = el('div', 'grade-letter wait ' + (graded ? 'g-' + site.grade : 'g-na'), graded ? site.grade : '—');
   letter.setAttribute('aria-label', graded ? t('grade_label', { g: site.grade }) : t('grade_na'));
   const info = el('div');
   info.appendChild(el('h3', null, t('grade_title')));
   info.appendChild(el('p', 'hint', graded ? t('grade_score', { score: site.score }) : t('grade_unreachable')));
   top.append(letter, info);
+  const board = (site.checks || []).length ? sweep(site.checks, () => { letter.classList.remove('wait'); letter.classList.add('land'); C.sound.play(graded && 'AB'.includes(site.grade) ? 'safe' : 'danger'); }) : null;
+  if (!board) letter.classList.remove('wait');
   const ul = el('ul', 'checks');
   for (const c of site.checks || []) {
-    const li = el('li', c.passed === true ? 'pass' : c.passed === false ? 'fail' : 'na');
+    if (c.passed === true) continue; // passes are on the board; the list explains what to fix
+    const li = el('li', c.passed === false ? 'fail' : 'na');
     const box = el('div', null, t(c.message_key));
     if (c.passed === false) box.appendChild(el('small', null, t(c.tip_key)));
     if (c.passed == null) box.appendChild(el('small', null, t('check_unknown')));
     li.appendChild(box); ul.appendChild(li);
   }
-  const p = panel(null, top, ul);
+  const p = panel(null, top, ...(board ? [board] : []), ...(ul.children.length ? [el('h4', 'fix-title', t('grade_fix')), ul] : []));
   if (site.redirect_limit_reached) p.appendChild(el('p', 'hint', t('grade_redirects')));
   return p;
 }
-function linkPanels(d) {
+function linkPanels(d, verdict) {
   const rows = [['d_real_domain', d.registrable_domain, { ind: true }], ['d_rank', d.rank ? '#' + C.fmtNum(d.rank) : t('d_rank_none')],
     ['d_created', d.domain_created ? C.fmtDate(d.domain_created, { dateStyle: 'medium' }) : null], ['d_registrar', d.registrar],
     ['d_resolves', d.resolves == null ? null : t(d.resolves ? 'yes' : 'no')]];
-  return [xray(d), grade(d.site_security), panel('details_title', kv(rows))];
+  return [xray(d, verdict), grade(d.site_security), panel('details_title', kv(rows))];
 }
 function qrPanels(result, opts) {
   const d = result.details, out = [];
@@ -165,7 +272,7 @@ function qrPanels(result, opts) {
     const row = el('div', 'target');
     row.append(el('bdi', 'ind', d.destination), copyBtn(d.destination));
     out.push(panel('qr_destination', row, el('p', 'hint', t('qr_not_opened'))));
-    out.push(...linkPanels(d));
+    out.push(...linkPanels(d, result.verdict));
   } else if (d.payload_type === 'wifi') out.push(panel('qr_wifi', kv([['d_ssid', d.ssid], ['d_security', d.security], ['d_password', t(d.has_password ? 'qr_pw_hidden' : 'no')]])));
   else if (d.text) out.push(panel('qr_text', el('p', null, d.text)));
   if (d.box && opts.image) out.unshift(outline(opts.image, d.box));
@@ -353,7 +460,7 @@ C.renderResult = async (result, mount, opts = {}) => {
   mount.appendChild(card);
   cinema(card, result.verdict);
   const d = result.details || {};
-  const extra = result.kind === 'url' ? linkPanels(d) : result.kind === 'qr' ? qrPanels(result, opts) : result.kind === 'file' ? filePanels(result, opts, mount)
+  const extra = result.kind === 'url' ? linkPanels(d, result.verdict) : result.kind === 'qr' ? qrPanels(result, opts) : result.kind === 'file' ? filePanels(result, opts, mount)
     : result.kind === 'hidden' ? hiddenPanels(result, opts) : result.kind === 'ip' ? ipPanels(result) : [];
   const parts = [findings(result), ...extra];
   for (const p of parts.filter(Boolean)) mount.appendChild(p);
