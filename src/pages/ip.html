@@ -1,0 +1,14 @@
+<!--meta {"title":"IP lookup · Chawder","desc":"See who runs an IP address, where it is, which ports are open and whether it is on a blocklist.","page":"ip","titleKey":"tool_ip","scripts":["js/pages/ip.js"]} -->
+<div class="wrap">
+  <header class="tool-head"><svg class="glyph" aria-hidden="true"><use href="#i-globe"/></svg>
+    <div><h1 data-i18n="tool_ip" data-decrypt>IP lookup</h1><p data-i18n="ip_lede"></p></div></header>
+  <div class="ws">
+    <form class="card" id="scan-form">
+      <label class="field"><span data-i18n="ip_label">IP address or domain</span>
+        <input class="input" id="q" type="text" autocomplete="off" spellcheck="false" dir="ltr" placeholder="8.8.8.8" required></label>
+      <button class="btn btn-primary" type="submit" style="width:100%"><span data-i18n="ip_go">Look up</span></button>
+      <button class="btn btn-ghost btn-sm" type="button" id="mine" style="margin-top:10px;width:100%" data-i18n="ip_mine">Use my IP address</button>
+    </form>
+    <div id="out"><div class="empty"><p data-i18n="ip_empty"></p></div></div>
+  </div>
+</div>

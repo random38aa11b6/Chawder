@@ -1,24 +1,14 @@
-<!--meta {"title":"Link scanner · Chawder","desc":"Check any URL against live phishing feeds, domain age and look-alike tricks.","page":"link","titleKey":"tool_link","scripts":["js/scanners.js","js/tools.js"]} -->
-<section class="tool-head">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="/" data-i18n="nav_home">Home</a><span aria-hidden="true">/</span><span data-i18n="nav_tools">Tools</span></nav>
-  <div class="th-row"><i class="ic ic-link lg"></i><div><h1 data-i18n="tool_link"></h1><p data-i18n="desc_link"></p></div></div>
-</section>
-<div class="workspace">
-  <form class="panel input-panel" id="scanForm" data-type="link" novalidate>
-    <div class="beam" aria-hidden="true"></div>
-    <label class="field"><span data-i18n="linkHint">URL</span>
-      <input id="linkInput" type="text" inputmode="url" autocomplete="off" spellcheck="false" dir="ltr" placeholder="https://" autofocus></label>
-    <div class="form-actions">
-      <button class="btn primary" type="submit" id="scanBtn"><span data-i18n="scan_now">Scan</span></button>
-    </div>
-    <div class="examples"><span data-i18n="try_example">Try an example</span><div class="chips" id="examples"></div></div>
-    <p class="fine" data-i18n="privacy_link"></p>
-  </form>
-  <section class="report" id="report" aria-live="polite">
-    <div class="report-empty"><i class="ic ic-link lg"></i><h2 data-i18n="report_empty">Your report will appear here</h2><p data-i18n="chk_link"></p></div>
-  </section>
+<!--meta {"title":"Link and website scanner · Chawder","desc":"Check any link against phishing blocklists, domain age and a website security checkup.","page":"link","titleKey":"tool_link","scripts":["js/pages/link.js"]} -->
+<div class="wrap">
+  <header class="tool-head"><svg class="glyph" aria-hidden="true"><use href="#i-link"/></svg>
+    <div><h1 data-i18n="tool_link" data-decrypt>Link and website scanner</h1><p data-i18n="link_lede"></p></div></header>
+  <div class="ws">
+    <form class="card" id="scan-form">
+      <label class="field"><span data-i18n="link_label">Link or website</span>
+        <input class="input" id="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" dir="ltr" data-i18n-ph="link_placeholder" required></label>
+      <button class="btn btn-primary" type="submit" style="width:100%"><span data-i18n="link_go">Scan link</span></button>
+      <p class="hint" style="margin-top:14px" data-i18n="link_hint"></p>
+    </form>
+    <div id="out"><div class="empty"><p data-i18n="link_empty"></p></div></div>
+  </div>
 </div>
-<section class="band recent">
-  <div class="sec-head row"><h2 data-i18n="recent">Recent scans</h2><a class="link-more" href="/activity" data-i18n="view_all">View all activity</a></div>
-  <div id="recent" class="recent-list"></div>
-</section>

@@ -16,7 +16,7 @@
   --r:16px;--r-sm:10px;--ease:cubic-bezier(.2,.8,.2,1);
   --ff:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"Geist Mono",ui-monospace,Consolas,monospace;
   --dot:"Doto","Geist Mono",monospace}
-:root:lang(ckb),:root:lang(ar),:root:lang(fa){--ff:"Vazirmatn",system-ui,sans-serif}
+:root:lang(ckb),:root:lang(ar),:root:lang(fa){--ff:"Vazirmatn",system-ui,sans-serif;--dot:"Doto","Vazirmatn",sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:88px;-webkit-text-size-adjust:100%}
