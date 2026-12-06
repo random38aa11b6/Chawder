@@ -1,0 +1,10 @@
+From: Campus IT <notice@campus.example>
+Reply-To: help@wifi-renewal.example
+To: student@campus.example
+Subject: URGENT: Campus Wi-Fi renewal
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<p>Dear student, your access expires today. Verify your password now:</p>
+<p><a href="https://wifi-renewal.example/connect">https://campus.example/wifi</a></p>
+<p>(Fictional exhibition sample. No real organisation.)</p>

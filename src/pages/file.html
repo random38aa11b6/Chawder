@@ -1,0 +1,24 @@
+<!--meta {"title":"File scanner · Chawder","desc":"Identify a file by its signature and look up its fingerprint.","page":"file","titleKey":"tool_file","scripts":["js/scanners.js","js/tools.js"]} -->
+<section class="tool-head">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/" data-i18n="nav_home">Home</a><span aria-hidden="true">/</span><span data-i18n="nav_tools">Tools</span></nav>
+  <div class="th-row"><i class="ic ic-file lg"></i><div><h1 data-i18n="tool_file"></h1><p data-i18n="desc_file"></p></div></div>
+</section>
+<div class="workspace">
+  <form class="panel input-panel" id="scanForm" data-type="file" novalidate>
+    <div class="beam" aria-hidden="true"></div>
+    <label class="drop" id="drop"><input type="file" id="fileInput" ><span class="drop-ic"></span><b data-i18n="drop_here">Drop a file here or browse</b><small>≤ 25 MB</small></label>
+    <div class="file-chip" id="fileChip" hidden></div>
+    <div class="form-actions">
+      <button class="btn primary" type="submit" id="scanBtn"><span data-i18n="scan_now">Scan</span></button>
+    </div>
+    <div class="examples"><span data-i18n="try_example">Try an example</span><div class="chips" id="examples"></div></div>
+    <p class="fine" data-i18n="privacy_file"></p>
+  </form>
+  <section class="report" id="report" aria-live="polite">
+    <div class="report-empty"><i class="ic ic-file lg"></i><h2 data-i18n="report_empty">Your report will appear here</h2><p data-i18n="chk_file"></p></div>
+  </section>
+</div>
+<section class="band recent">
+  <div class="sec-head row"><h2 data-i18n="recent">Recent scans</h2><a class="link-more" href="/activity" data-i18n="view_all">View all activity</a></div>
+  <div id="recent" class="recent-list"></div>
+</section>

@@ -1,0 +1,62 @@
+<!--meta {"title":"Chawder · See through every link, message and file","desc":"Scan links, emails, QR codes, files and screenshots against live threat intelligence, and verify faces in real time.","page":"home","titleKey":""} -->
+<section class="hero">
+  <canvas id="eye" aria-hidden="true"></canvas>
+  <div class="hero-in">
+    <p class="eyebrow" data-i18n="hero_kicker">Threat intelligence in your browser</p>
+    <h1 class="split" data-i18n="hero_title">See through every link, message and file.</h1>
+    <p class="lede" data-i18n="hero_sub">Chawder checks links, emails, QR codes, files and screenshots against live threat intelligence, and verifies faces in real time.</p>
+    <form class="hero-scan" action="/link" method="get" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
+      <input name="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" dir="ltr" data-i18n-ph="hero_placeholder" placeholder="Paste a link to scan" aria-label="URL">
+      <button class="btn primary" type="submit"><span data-i18n="hero_go">Scan link</span></button>
+    </form>
+    <p class="hero-hint"><span data-i18n="hero_or">Or open a tool:</span>
+      <a href="/email" data-i18n="tool_email">Email analyzer</a> · <a href="/qr" data-i18n="tool_qr">QR scanner</a> · <a href="/file" data-i18n="tool_file">File scanner</a> · <a href="/face" data-i18n="tool_face">Face verification</a></p>
+  </div>
+</section>
+
+<section class="sources" aria-label="Sources">
+  <span data-i18n="home_sources">Checked against</span>
+  <div class="src-track"><b>OpenPhish</b><b>Phishing.Database</b><b>Tranco</b><b>RDAP</b><b>Google Public DNS</b><b>CIRCL hashlookup</b><b>NSRL</b><b>Google Safe Browsing*</b></div>
+</section>
+
+<section class="band">
+  <div class="sec-head reveal">
+    <h2 data-i18n="home_tools_title">One toolkit for everything that lands in front of you</h2>
+    <p data-i18n="home_tools_sub">Each tool explains its verdict and shows exactly which checks ran.</p>
+  </div>
+  <div class="tool-cards">
+    <a class="tool-card" href="/link"><i class="ic ic-link"></i><h3 data-i18n="tool_link">Link scanner</h3><p data-i18n="desc_link"></p><span class="go" data-i18n="open_tool">Open</span></a>
+    <a class="tool-card" href="/email"><i class="ic ic-email"></i><h3 data-i18n="tool_email">Email analyzer</h3><p data-i18n="desc_email"></p><span class="go" data-i18n="open_tool">Open</span></a>
+    <a class="tool-card" href="/qr"><i class="ic ic-qr"></i><h3 data-i18n="tool_qr">QR scanner</h3><p data-i18n="desc_qr"></p><span class="go" data-i18n="open_tool">Open</span></a>
+    <a class="tool-card" href="/file"><i class="ic ic-file"></i><h3 data-i18n="tool_file">File scanner</h3><p data-i18n="desc_file"></p><span class="go" data-i18n="open_tool">Open</span></a>
+    <a class="tool-card" href="/screenshot"><i class="ic ic-screenshot"></i><h3 data-i18n="tool_screenshot">Screenshot scanner</h3><p data-i18n="desc_screenshot"></p><span class="go" data-i18n="open_tool">Open</span></a>
+    <a class="tool-card feature" href="/face"><i class="ic ic-face"></i><h3 data-i18n="tool_face">Face verification</h3><p data-i18n="desc_face"></p><span class="go" data-i18n="open_tool">Open</span></a>
+  </div>
+</section>
+
+<section class="band how">
+  <div class="sec-head reveal"><h2 data-i18n="home_how_title">How a scan works</h2></div>
+  <ol class="steps">
+    <li class="reveal"><span class="step-n"></span><h3 data-i18n="how1_t">Static analysis</h3><p data-i18n="how1_d"></p></li>
+    <li class="reveal"><span class="step-n"></span><h3 data-i18n="how2_t">Live intelligence</h3><p data-i18n="how2_d"></p></li>
+    <li class="reveal"><span class="step-n"></span><h3 data-i18n="how3_t">Clear verdict</h3><p data-i18n="how3_d"></p></li>
+  </ol>
+  <div class="demo-report reveal" aria-hidden="true">
+    <div class="dr-top"><span class="badge tone-bad" data-i18n="v_phishing">Phishing</span><span class="dr-url" dir="ltr">http://accounts-google.com.verify-session.example/login</span><span class="ring" style="--v:92"><b>92</b></span></div>
+    <ul class="dr-list">
+      <li class="bad" data-i18n="f_rep_listed">Listed on a phishing blocklist</li>
+      <li class="warn" data-i18n="f_age_new">Domain registered very recently</li>
+      <li class="warn" data-i18n="f_http">The link uses unencrypted HTTP.</li>
+      <li class="ok" data-i18n="f_dns_ok">Domain resolves</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band privacy-band">
+  <div class="pv reveal">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 8 10v12c0 10 7 18 16 22 9-4 16-12 16-22V10z"/><path d="m17 24 5 5 9-10"/></svg>
+    <div><h2 data-i18n="home_privacy_title">Private by design</h2><p data-i18n="home_privacy_body"></p>
+      <a class="btn ghost" href="/privacy"><span data-i18n="nav_privacy">Privacy</span></a></div>
+  </div>
+</section>

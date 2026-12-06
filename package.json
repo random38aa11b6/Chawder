@@ -1,0 +1,19 @@
+{
+  "name": "chawder",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Chawder: link, email, QR, file and screenshot scanning plus live face verification.",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && node dev.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@vladmandic/face-api": "1.7.15",
+    "fflate": "0.8.2",
+    "gsap": "3.12.5",
+    "jsqr": "1.4.0",
+    "lenis": "1.1.13",
+    "qrcode-generator": "1.4.4"
+  }
+}
