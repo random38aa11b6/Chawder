@@ -8,4 +8,4 @@ requires-python = ">=3.12"
 pythonpath = ["backend"]
 testpaths = ["tests"]
 addopts = "-q"
-filterwarnings = ["ignore::requests.exceptions.RequestsDependencyWarning"]
+filterwarnings = ["ignore:Unable to find acceptable character detection"]
