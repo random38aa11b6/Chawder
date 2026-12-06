@@ -1,6 +1,6 @@
 {
   "name": "chawder",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "description": "Chawder: link, QR, file, photo and IP security checks, a password encryption lab and face verification. Front end for the Python API.",
   "scripts": {
@@ -8,7 +8,7 @@
     "dev": "node build.mjs && node dev.mjs"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "@vladmandic/face-api": "1.7.15",
