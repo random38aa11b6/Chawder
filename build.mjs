@@ -6,7 +6,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 
 const root = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 const src = p => path.join(root, 'src', p), out = p => path.join(root, 'dist', p);
-const keepData = fs.existsSync(out('data/top-sites.txt')) && process.env.REFRESH_DATA !== '1' && !process.env.VERCEL;
+const keepData = fs.existsSync(out('data/firehol_level1.netset')) && process.env.REFRESH_DATA !== '1' && !process.env.VERCEL;
 const savedData = keepData ? Object.fromEntries(fs.readdirSync(out('data')).map(f => [f, fs.readFileSync(out('data/' + f))])) : null;
 
 fs.rmSync(out(''), { recursive: true, force: true });
@@ -59,6 +59,12 @@ async function data() {
     fs.writeFileSync(out('data/phish-domains.txt'), await r.text());
     console.log('data: phishing database ok');
   } catch (e) { console.warn('data: phishing database failed', e.message); }
+  try {
+    const r = await fetch('https://raw.githubusercontent.com/firehol/blocklist-ipsets/master/firehol_level1.netset');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    fs.writeFileSync(out('data/firehol_level1.netset'), await r.text());
+    console.log('data: firehol level1 ok');
+  } catch (e) { console.warn('data: firehol failed', e.message); }
 }
 await data();
 console.log('build complete');

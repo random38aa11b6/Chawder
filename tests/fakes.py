@@ -152,3 +152,65 @@ class FakeLanguageModel:
         if self.error:
             raise self.error
         return self.reply
+
+
+# ---- IP intelligence doubles ---------------------------------------------------
+from chawder_app.providers.ip_intel import GeoInfo  # noqa: E402
+
+
+class FakeGeo:
+    def __init__(self, info=GeoInfo("Germany", "Frankfurt", "Hetzner", "AS24940", False, True, 50.1, 8.7)):
+        self.info, self.calls = info, []
+
+    def lookup(self, ip):
+        self.calls.append(ip)
+        return self.info
+
+
+class FakeInternetDb:
+    def __init__(self, data=None):
+        self.data = data if data is not None else {"ports": [443], "vulns": [], "tags": [], "hostnames": []}
+
+    def lookup(self, ip):
+        return self.data
+
+
+class FakeBlocklist:
+    def __init__(self, listed=()):
+        self.listed = set(listed)
+
+    def contains(self, ip):
+        return ip in self.listed
+
+
+class FakeRdapIp:
+    def ip(self, ip):
+        from chawder_app.providers.rdap import NetworkInfo
+        return NetworkInfo("AS24940", "HETZNER-NET", "DE")
+
+
+class FakeFeed:
+    def __init__(self, urls=("https://bad.example/login", "http://evil.test/x")):
+        self.urls = list(urls)
+
+    def recent(self, limit=60):
+        return self.urls[:limit]
+
+    def count(self):
+        return len(self.urls)
+
+
+def make_container(db, settings, *, url_scanner=None, engine=None, model=None, ip_scanner=None):
+    """A fully wired Container with offline doubles."""
+    from chawder_app.ai import TemplateExplainer
+    from chawder_app.live import LiveThreatMap
+    from chawder_app.scanners.ip import IpScanner
+    from chawder_app.storage.repositories import CacheRepository
+    from chawder_app.web.deps import Container
+    ip_scanner = ip_scanner or IpScanner(FakeGeo(), FakeInternetDb(), FakeBlocklist(), FakeRdapIp(),
+                                         FakeDns({"A": ["5.9.10.11"]}))
+    live = LiveThreatMap(FakeFeed(), FakeDns({"A": ["5.9.10.11"]}), FakeGeo(), CacheRepository(db))
+    messages = {"en": {"v_no_threats_detected": "No threats detected", "v_suspicious": "Suspicious"}}
+    return Container.assemble(settings, db, url_scanner=url_scanner or make_url_scanner(),
+                              file_engine=engine or FakeAntivirusEngine(), known_good=FakeKnownGood(),
+                              ip_scanner=ip_scanner, model=model, live=live, explainer=TemplateExplainer(messages))
