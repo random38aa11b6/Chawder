@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from chawder_app.core import InputError
+from chawder_app.core import InputError, ProviderUnavailable
 from chawder_app.scanners.site_security import (CertInfo, ProbeResponse, SiteProbe, SiteSecurityAuditor,
                                                 SocketSiteProbe)
 from fakes import FakeDns
@@ -94,3 +94,22 @@ def test_private_address_refused(address):
     assert err.value.message_key == "err_private_address"
     with pytest.raises(InputError):
         probe.certificate("internal.test")
+
+
+class _DownProbe(SiteProbe):
+    def fetch_head(self, url):
+        raise ProviderUnavailable("site", "no address")
+
+    def certificate(self, host):
+        raise ProviderUnavailable("site", "no address")
+
+
+def test_unreachable_site_gets_no_grade_even_if_email_checks_ran():
+    report = SiteSecurityAuditor(_DownProbe(), FakeDns(txt={})).audit("https://gone.example/")
+    assert report["grade"] is None and report["reachable"] is False
+    assert {o["id"] for o in report["checks"] if o["passed"] is not None} <= {"spf", "dmarc"}
+
+
+def test_reachable_site_reports_reachable():
+    probe = FakeProbe({"https://example.com/": ok(), "http://example.com/": redirect("https://example.com/")}, good_cert())
+    assert SiteSecurityAuditor(probe, GOOD_DNS).audit("https://example.com/")["reachable"] is True

@@ -134,11 +134,12 @@ function xray(d) {
 function grade(site) {
   if (!site) return null;
   const top = el('div', 'grade');
-  const letter = el('div', 'grade-letter g-' + site.grade, site.grade);
-  letter.setAttribute('aria-label', t('grade_label', { g: site.grade }));
+  const graded = site.grade != null;
+  const letter = el('div', 'grade-letter ' + (graded ? 'g-' + site.grade : 'g-na'), graded ? site.grade : '—');
+  letter.setAttribute('aria-label', graded ? t('grade_label', { g: site.grade }) : t('grade_na'));
   const info = el('div');
   info.appendChild(el('h3', null, t('grade_title')));
-  info.appendChild(el('p', 'hint', t('grade_score', { score: site.score })));
+  info.appendChild(el('p', 'hint', graded ? t('grade_score', { score: site.score }) : t('grade_unreachable')));
   top.append(letter, info);
   const ul = el('ul', 'checks');
   for (const c of site.checks || []) {

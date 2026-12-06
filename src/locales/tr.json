@@ -216,6 +216,8 @@
   "grade_title": "Web sitesi güvenlik notu",
   "grade_score": "Aşağıdaki kontrollerden 100 üzerinden {score} puan.",
   "grade_label": "Not {g}",
+  "grade_na": "Not verilmedi",
+  "grade_unreachable": "Web sitesi yanıt vermedi, bu yüzden güvenlik ayarlarına not verilemiyor. Aşağıdaki e-posta kontrolleri DNS kayıtlarından geliyor.",
   "grade_redirects": "Site çok fazla yönlendirme yaptı, bu yüzden kontrol erken durdu.",
 
   "xray_title": "Bağlantı röntgeni",

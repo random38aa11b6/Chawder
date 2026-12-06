@@ -288,6 +288,9 @@ DEFAULT_CHECKS: tuple[type[SecurityCheck], ...] = (
     ReferrerPolicyCheck, PermissionsPolicyCheck, CookieFlagsCheck, SpfCheck, DmarcCheck)
 
 
+EMAIL_CHECKS = {"spf", "dmarc"}
+
+
 def grade_for(score: int) -> str:
     for letter, floor in (("A", 90), ("B", 80), ("C", 70), ("D", 60)):
         if score >= floor:
@@ -343,5 +346,9 @@ class SiteSecurityAuditor:
         checked = [o for o in outcomes if o.passed is not None]
         total = sum(o.weight for o in checked)
         score = round(100 * sum(o.weight for o in checked if o.passed) / total) if total else 0
-        return {"grade": grade_for(score) if checked else None, "score": score, "host": host,
+        # SPF and DMARC come from DNS and still run when the website itself is down;
+        # grading a site we could not reach on email records alone would be misleading.
+        reachable = any(o.passed is not None for o in outcomes if o.id not in EMAIL_CHECKS)
+        return {"grade": grade_for(score) if reachable else None, "score": score if reachable else None,
+                "reachable": reachable, "host": host,
                 "redirect_limit_reached": limited, "checks": [asdict(o) for o in outcomes]}

@@ -216,6 +216,8 @@
   "grade_title": "Website security grade",
   "grade_score": "{score} out of 100 points from the checks below.",
   "grade_label": "Grade {g}",
+  "grade_na": "Not graded",
+  "grade_unreachable": "The website didn't answer, so its security setup can't be graded. The email checks below come from its DNS records.",
   "grade_redirects": "The site redirected too many times, so the checkup stopped early.",
 
   "xray_title": "Link X-ray",
