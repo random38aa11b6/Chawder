@@ -1,7 +1,7 @@
 /* Page heroes: one live, touchable picture per tool page, in the homepage's dot style.
    They follow what the page is really doing (the events below), and rest calmly in between.
    <div class="tool-hero" data-hero="link|file|hidden"><canvas></canvas></div>
-   link   — sample links hop to the green line, get checked there and push through, one or two at a time;
+   link   — sample links creep in, get thrown to the green line, are checked there and shoved out, one or two at a time;
             as you type, they part and your link takes the
             middle lane, waits in the gate while it is checked and
             leaves in its verdict colour. Any link can be grabbed and thrown through the gate.
@@ -42,6 +42,7 @@ function dotField(s, step, color, shiftX = 0, shiftY = 0) {
 }
 
 /* ---------- link: the scanner gate ---------- */
+const CREEP = 700, THROW = 900, HOLD = 2300;   // link hero timeline, in ms
 const SAMPLES = [['github.com/login', 'ok'], ['paypa1-secure.ru/verify', 'bad'], ['docs.google.com', 'ok'], ['apple-id-check.top', 'bad'], ['wikipedia.org', 'ok'], ['free-gift-card.click', 'bad']];
 function link(box) {
   // Sample links drift through the gate one or two at a time, each in its own lane. When you type a link,
@@ -64,14 +65,15 @@ function link(box) {
     x.globalAlpha = 1;
     x.font = MONO; x.textBaseline = 'middle';
     // Each sample runs on a clock, not on per-frame steps, so it moves smoothly at any frame rate:
-    // appear, hop to the green line, wait there while it is checked, then push through in its verdict colour.
+    // creep in slowly from the left edge, get thrown in a straight line to the green line, wait there a second
+    // while it is checked, then get shoved off the right edge in its verdict colour.
     const dt = Math.min(50, now - (s.last || now)); s.last = now;
     const follow = k => 1 - Math.exp(-dt / k);
     const quiet = mine && mine.state !== 'done';
     if (now > nextSpawn && chips.length < (C.reduce ? 1 : 2) && !quiet) {
       const lane = chips.some(c => c.lane === 0) ? 1 : chips.some(c => c.lane === 1) ? 0 : (spare % 2);
       const smp = SAMPLES[spare++ % SAMPLES.length];
-      chips.push({ text: smp[0], tone: smp[1], lane, x0: W * 0.05, x: W * 0.05, by: laneY(s, lane), y: laneY(s, lane), t0: now, judged: 0, alpha: 0, phase: 'in' });
+      chips.push({ text: smp[0], tone: smp[1], lane, x0: null, x: -400, by: laneY(s, lane), y: laneY(s, lane), t0: now, judged: 0, alpha: 0, phase: 'in' });
       nextSpawn = now + 2400 + Math.random() * 1400;
     }
     for (let i = chips.length - 1; i >= 0; i--) {
@@ -79,20 +81,25 @@ function link(box) {
       c.w = x.measureText(c.text).width + 26;
       if (c === held) continue;
       const stop = gate - c.w - 8, shake = c.tone === 'bad' ? 420 : 0;
-      const T = C.reduce ? 1200 : now - c.t0;
+      const T = C.reduce ? HOLD + 100 : now - c.t0;
+      if (c.x0 == null) c.x0 = -c.w * 0.55;            // starts mostly hidden past the left edge
+      const crept = c.x0 + Math.max(24, c.w * 0.5);    // how far the slow creep brings it in
       let dy = 0;
       c.alpha = 1;
-      if (T < 250) { c.phase = 'in'; c.x = c.x0; c.alpha = T / 250; }
-      else if (T < 850) { c.phase = 'hop'; const k = (T - 250) / 600, e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2; c.x = c.x0 + (stop - c.x0) * e; dy = -20 * Math.sin(Math.PI * k); }
-      else if (T < 1750) { c.phase = 'check'; c.x = stop; }
+      if (T < CREEP) { c.phase = 'in'; const k = T / CREEP; c.x = c.x0 + (crept - c.x0) * (1 - (1 - k) ** 2); c.alpha = Math.min(1, k * 2); }
+      else if (T < THROW) { c.phase = 'wait'; c.x = crept; }
+      else if (T < HOLD) {
+        const k = Math.min(1, (T - THROW) / 380);       // thrown: fast start, hard stop on the line
+        c.phase = k < 1 ? 'thrown' : 'check'; c.x = crept + (stop - crept) * (1 - (1 - k) ** 4);
+      }
       else {
         if (!c.judged) { c.judged = now; C.sound.play(c.tone === 'bad' ? 'danger' : 'blip'); }
         const from = c.pushFrom != null ? c.pushFrom : stop;
-        if (T < 1750 + shake) { c.phase = 'shake'; const k = (T - 1750) / shake; c.x = from + Math.sin(k * 26) * 4 * (1 - k); }
+        if (T < HOLD + shake) { c.phase = 'shake'; const k = (T - HOLD) / shake; c.x = from + Math.sin(k * 26) * 4 * (1 - k); }
         else {
-          c.phase = 'push'; const k = Math.min(1, (T - 1750 - shake) / 900);
-          c.x = from + (W + 30 - from) * k * k;
-          if (c.tone === 'bad') c.alpha = 1 - Math.max(0, k - 0.35) / 0.65;
+          c.phase = 'push'; const k = Math.min(1, (T - HOLD - shake) / 620);   // shoved: quick start, glides out
+          c.x = from + (W + 30 - from) * (1 - (1 - k) ** 2);
+          if (c.tone === 'bad') c.alpha = 1 - Math.max(0, k - 0.3) / 0.7;
           if (k >= 1) { chips.splice(i, 1); continue; }
         }
       }
@@ -143,8 +150,8 @@ function link(box) {
     if (c === mine) return;
     // dropped: take the nearer lane, then hop to the line again, or push on if it was already checked
     c.lane = c.y + 14 > s.H / 2 ? 1 : 0;
-    if (c.judged) { c.pushFrom = c.x; c.t0 = performance.now() - 1750 - (c.tone === 'bad' ? 420 : 0); }
-    else { c.x0 = c.x; c.t0 = performance.now() - 250; }
+    if (c.judged) { c.pushFrom = c.x; c.t0 = performance.now() - HOLD - (c.tone === 'bad' ? 420 : 0); }
+    else { c.x0 = c.x - Math.max(24, c.w * 0.5); c.t0 = performance.now() - THROW; }
   };
   C.on('hero:url', v => {
     v = (v || '').trim().replace(/^https?:\/\//i, '');
