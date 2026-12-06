@@ -267,6 +267,32 @@ document.addEventListener('pointerover', e => {
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.btn,.icon-btn,.tool-card,.lang-pop li,.nav a')) tone('click'); }, true);
 addEventListener('chawder:mood', e => tone(e.detail));
 
+/* ---------- header tucks away on scroll down; only the eye stays, in the logo's corner ---------- */
+{
+  const top = $('.top'), logo = $('.top .logo'), eye = $('.top .mini-eye');
+  let lastY = scrollY, hidden = false;
+  const busy = () => (menuPanel && !menuPanel.hidden) || (nav && nav.classList.contains('open')) || top.contains(document.activeElement);
+  const shift = () => {
+    if (!eye || getComputedStyle(eye).display === 'none') return;
+    const l = logo.getBoundingClientRect(), e = eye.getBoundingClientRect();
+    const rtl = document.documentElement.dir === 'rtl';
+    top.style.setProperty('--eye-x', (rtl ? l.right - e.right : l.left - e.left) + 'px');
+  };
+  const set = h => {
+    if (h === hidden) return;
+    if (h) shift();
+    hidden = h; document.body.classList.toggle('head-hide', h);
+  };
+  addEventListener('scroll', () => {
+    const y = scrollY, dy = y - lastY; lastY = y;
+    if (y < 90) set(false);
+    else if (dy > 6 && !busy()) set(true);
+    else if (dy < -10) set(false);
+  }, { passive: true });
+  if (eye) eye.addEventListener('click', () => set(false));
+  addEventListener('resize', () => { if (!hidden) top.style.removeProperty('--eye-x'); });
+}
+
 /* ---------- boot sequence (first visit only, ~1.5 s, any key or click skips) ---------- */
 function boot() {
   if (store.get('chawder.booted', false)) return;

@@ -11,6 +11,7 @@ C.ready.then(() => {
     current = file;
     const img = new Image(); img.src = URL.createObjectURL(file); img.alt = '';
     preview.innerHTML = ''; preview.appendChild(img); preview.hidden = false;
+    C.emit('hero:image', img);
     if (tab === 'inspect') inspect(file, img);
   }
   async function inspect(file, img) {

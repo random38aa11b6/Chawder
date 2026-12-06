@@ -9,6 +9,7 @@ C.ready.then(() => {
   const zone = $('#zone'), pick = $('#pick'), out = $('#out'), local = $('#local');
   async function scan(file) {
     if (!file) return;
+    C.emit('hero:file', { name: file.name, size: file.size });
     C.showScanning(out, ['sha256', 'virustotal', 'known_good']);
     try {
       const buf = await file.arrayBuffer();

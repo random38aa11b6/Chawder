@@ -20,6 +20,50 @@ let stopAll = () => {};
 C.ready.then(() => {
   const form = $('#pw-form'), pw = $('#pw'), out = $('#out'), btn = form.querySelector('button');
   $('#show').addEventListener('change', e => { pw.type = e.target.checked ? 'text' : 'password'; });
+
+  /* ---------- before the race: the attackers wait at the start while the password builds up ---------- */
+  let pre = null;
+  function preview() {
+    const box = el('section', 'panel pre');
+    box.append(el('h3', '', t('pw_pre_title')), el('p', 'hint', t('pw_pre_hint')));
+    const grid = el('div', 'pre-grid');
+    const start = el('div', 'pre-start');
+    ['laptop', 'gamer', 'rig', 'cloud'].forEach((id, i) => {
+      const row = el('div', 'pre-atk'); row.style.setProperty('--i', i);
+      const car = el('span', 'pre-car'); car.setAttribute('aria-hidden', 'true');
+      row.append(car, el('span', 'pre-name', t('pw_atk_' + id)), el('span', 'pre-track'));
+      start.appendChild(row);
+    });
+    const meter = el('div', 'pre-meter');
+    const count = el('b', 'pre-count', '0'), countL = el('small', '', t('pw_pre_chars'));
+    const bricks = el('div', 'pre-bricks'); bricks.setAttribute('aria-hidden', 'true');
+    const kinds = el('div', 'pre-kinds');
+    const KIND = { lower: /[a-z]/, upper: /[A-Z]/, digit: /[0-9]/, symbol: /[^a-zA-Z0-9]/ };
+    const kindEls = Object.keys(KIND).map(k => { const e = el('span', 'k-' + k, t('pw_wall_' + k)); kinds.appendChild(e); return [k, e]; });
+    meter.append(el('div', 'pre-num', null), bricks, kinds);
+    meter.firstChild.append(count, countL);
+    grid.append(start, meter); box.appendChild(grid);
+    out.innerHTML = ''; out.appendChild(box);
+    let shown = 0;
+    const update = () => {
+      const v = pw.value, chars = [...v].slice(0, 40);
+      count.textContent = C.fmtNum([...v].length);
+      while (bricks.children.length > chars.length) bricks.lastChild.remove();
+      chars.forEach((ch, i) => {
+        const k = Object.keys(KIND).find(k => KIND[k].test(ch));
+        let b = bricks.children[i];
+        if (!b) { b = el('i'); bricks.appendChild(b); if (i >= shown) C.sound.play('key'); }
+        b.className = 'k-' + k;
+      });
+      shown = chars.length;
+      kindEls.forEach(([k, e]) => e.classList.toggle('on', KIND[k].test(v)));
+      box.style.setProperty('--rev', Math.min(1, chars.length / 16));
+    };
+    pw.addEventListener('input', () => { if (pre) pre(); });
+    update();
+    return update;
+  }
+  pre = preview();
   form.addEventListener('submit', async e => {
     e.preventDefault();
     stopAll();
@@ -30,11 +74,44 @@ C.ready.then(() => {
   });
 
   function render(lab, password) {
+    pre = null;
     out.innerHTML = '';
     const timers = [], frames = [];
     stopAll = () => { timers.forEach(clearTimeout); frames.forEach(cancelAnimationFrame); };
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
     const algos = lab.results.filter(r => r.family !== 'cipher');
+
+    /* ---------- summary and tabs: one view at a time, each starts when first opened ---------- */
+    const KEYS = ['race', 'list', 'wall', 'algos'], panes = {}, onOpen = {}, opened = new Set(), tabBtns = {};
+    const md5 = algos[0], best = algos[algos.length - 1];
+    const cloud = lab.attackers[lab.attackers.length - 1];
+    const worst = 10 ** lab.guesses_log10 / (md5.guesses_per_second * cloud.scale);
+    const level = worst < DAY ? 'bad' : worst < YEAR * 100 ? 'warn' : 'ok';
+    const summary = el('section', 'lab-summary s-' + level);
+    const sumText = el('div');
+    sumText.append(el('small', '', t('pw_sum_label')), el('b', '', worst < 1 ? t('pw_sum_instant') : t('pw_sum_time', { time: human(worst) })), el('p', 'hint', t('pw_sum_hint')));
+    const tiles = el('div', 'lab-tiles');
+    const tile = (key, label, value, tone) => {
+      const b = el('button', 'lab-tile t-' + tone); b.type = 'button';
+      b.append(el('small', '', label), el('b', '', value)); b.onclick = () => show(key); tiles.appendChild(b);
+    };
+    const needBitsAll = Math.round(lab.guesses_log10 * Math.log2(10));
+    tile('list', t('pw_tile_list'), lab.attack.found ? t('pw_tile_found', { word: lab.attack.word }) : t('pw_tile_missing'), lab.attack.found ? 'bad' : 'ok');
+    tile('wall', t('pw_tile_wall'), t('pw_wall_real', { n: needBitsAll }), needBitsAll < 64 ? 'bad' : 'ok');
+    tile('algos', t('pw_tile_best', { name: best.name }), human(best.crack_seconds), best.crack_seconds < DAY ? 'bad' : 'ok');
+    summary.append(sumText, tiles);
+    const tabs = el('div', 'tabs lab-tabs'); tabs.setAttribute('role', 'tablist');
+    KEYS.forEach(k => {
+      const b = el('button', '', t('pw_tab_' + k)); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(k === 'race'));
+      b.onclick = () => show(k); tabs.appendChild(b); tabBtns[k] = b;
+      panes[k] = el('div', 'lab-pane'); panes[k].setAttribute('role', 'tabpanel'); panes[k].hidden = k !== 'race';
+    });
+    out.append(summary, tabs, ...KEYS.map(k => panes[k]));
+    function show(k) {
+      KEYS.forEach(o => { tabBtns[o].setAttribute('aria-selected', String(o === k)); panes[o].hidden = o !== k; });
+      if (!opened.has(k)) { opened.add(k); onOpen[k] && onOpen[k](); }
+      tabs.scrollIntoView({ block: 'nearest', behavior: C.reduce ? 'auto' : 'smooth' });
+    }
 
     /* ---------- 1. the crack race ---------- */
     const race = el('section', 'panel crack');
@@ -47,7 +124,7 @@ C.ready.then(() => {
     clock.append(el('small', '', t('pw_clock')), clockN, clockS);
     const lanesBox = el('div', 'atk-lanes');
     const body = el('div', 'crack-body'); body.append(lanesBox, clock);
-    race.append(top, body); out.appendChild(race);
+    race.append(top, body); panes.race.appendChild(race);
     let chosen = algos[0];
     algos.forEach(a => {
       const b = el('button', 'chip', a.name); b.type = 'button'; b.setAttribute('role', 'radio');
@@ -105,7 +182,6 @@ C.ready.then(() => {
     }
 
     /* ---------- 2. word list replay  +  3. the wall ---------- */
-    const pair = el('div', 'lab-pair');
     const list = el('section', 'panel');
     list.append(el('h3', '', t('pw_list_title')), el('p', 'hint', t('pw_list_hint', { n: C.fmtNum(lab.attack.list_size) })));
     const term = el('div', 'wordlist'); term.setAttribute('dir', 'ltr');
@@ -123,11 +199,12 @@ C.ready.then(() => {
     ['lower', 'upper', 'digit', 'symbol'].forEach(k => legend.appendChild(el('span', 'k-' + k, t('pw_wall_' + k))));
     const wallNote = el('p', 'hint'); wallNote.setAttribute('aria-live', 'polite');
     wall.append(stage, legend, wallNote);
-    pair.append(list, wall); out.appendChild(pair);
+    panes.list.appendChild(list); panes.wall.appendChild(wall);
 
     // the replay: Python's sampled trail, typed out line by line
     term.appendChild(el('div', 'wl-dim', t('pw_list_loading')));
     const rule = r => t('pw_rule_' + r);
+    onOpen.list = () => {
     lab.attack.trail.forEach((s, i) => later(() => {
       const row = el('div', i === lab.attack.trail.length - 1 && lab.attack.found ? 'wl-hit' : '');
       const n = el('span', 'wl-n', '#' + C.fmtNum(s.n)), g = el('span', 'wl-g', s.guess), r = el('span', 'wl-r', rule(s.rule));
@@ -142,6 +219,7 @@ C.ready.then(() => {
         : t('pw_list_miss', { n: C.fmtNum(lab.attack.tries) });
       if (lab.attack.found) C.sound.play('danger');
     }, C.reduce ? 0 : 500 + lab.attack.trail.length * 70);
+    };
 
     // the wall: one brick per character, as thick as the bits it adds; the attacker can reach 64 bits
     const BITS = { lower: 4.7, upper: 5.7, digit: 3.3, symbol: 6.6 };
@@ -162,6 +240,7 @@ C.ready.then(() => {
       tower.appendChild(b);
     });
     const over = needBits < REACH;
+    onOpen.wall = () => {
     later(() => {
       if (hollow) stage.classList.add('crumble');
       realLabel.textContent = t('pw_wall_real', { n: Math.round(needBits) });
@@ -173,24 +252,28 @@ C.ready.then(() => {
         + (hollow ? t('pw_wall_word', { word: lab.attack.word }) + ' ' : '')
         + (over ? t('pw_wall_over') : t('pw_wall_held'));
     }, C.reduce ? 0 : 1600 + chars.length * 70);
+    };
 
     /* ---------- 4. every algorithm, as before ---------- */
     const head = el('section', 'panel');
     head.append(el('h3', '', t('pw_race_title')), el('p', 'hint', t('pw_race_hint', { length: lab.length, charset: lab.charset })));
-    const algoBox = el('div', 'race'); head.appendChild(algoBox); out.appendChild(head);
+    const algoBox = el('div', 'race'); head.appendChild(algoBox); panes.algos.appendChild(head);
     const logs = lab.results.map(r => r.crack_seconds == null ? 0 : Math.log10(Math.max(1, r.crack_seconds)));
-    const max = Math.max(12, ...logs);
+    const max = Math.max(12, ...logs), bars = [];
     lab.results.forEach((r, i) => {
       const lane = el('div', 'lane');
       const name = el('div');
       name.append(el('b', '', r.name), el('small', '', t('pw_family_' + r.family) + (r.salted && r.family !== 'cipher' ? ' · ' + t('pw_salted') : '') + ' · ' + C.fmtNum(Math.round(r.millis * 10) / 10) + ' ms'));
       const track = el('div', 'track'), bar = el('div', 'bar');
       track.append(bar, el('span', 'time', r.family === 'cipher' ? t('pw_reversible') : human(r.crack_seconds)));
-      const outp = el('div', 'out', r.output.length > 120 ? r.output.slice(0, 117) + '…' : r.output);
+      const outp = el('div', 'out');
+      if (r.family === 'cipher') outp.appendChild(el('small', '', t('pw_cipher_label')));
+      outp.appendChild(el('code', '', r.output.length > 120 ? r.output.slice(0, 117) + '…' : r.output));
       lane.append(name, track, outp);
       const weak = r.crack_seconds != null && r.crack_seconds < DAY;
       if (weak) lane.classList.add('weak');
       if (r.family === 'cipher') {
+        lane.classList.add('cipher');
         const row = el('div', 'cipher-row');
         const dec = el('button', 'btn btn-ghost btn-sm', t('pw_decrypt')); dec.type = 'button';
         const res = el('span', 'hint');
@@ -204,15 +287,16 @@ C.ready.then(() => {
       algoBox.appendChild(lane);
       const pct = r.family === 'cipher' ? 0 : Math.max(2, logs[i] / max * 100);
       if (C.reduce) { bar.style.width = pct + '%'; return; }
-      bar.animate([{ width: '0%' }, { width: pct + '%' }], { duration: 2000, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' })
-        .finished.then(() => { if (weak) lane.classList.add('shatter'); });
+      bars.push(() => bar.animate([{ width: '0%' }, { width: pct + '%' }], { duration: 2000, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' })
+        .finished.then(() => { if (weak) lane.classList.add('shatter'); }));
     });
+    onOpen.algos = () => bars.forEach(f => f());
     const advice = el('section', 'panel');
     advice.append(el('h3', '', t('pw_lesson_title')), el('p', '', t('pw_lesson')));
-    out.appendChild(advice);
+    panes.algos.appendChild(advice);
 
-    runRace();
-    race.scrollIntoView({ block: 'nearest', behavior: C.reduce ? 'auto' : 'smooth' });
+    opened.add('race'); runRace();
+    summary.scrollIntoView({ block: 'nearest', behavior: C.reduce ? 'auto' : 'smooth' });
   }
   C.setContextAction({ labelKey: 'ctx_new_password', onClick: () => pw.focus() });
 });

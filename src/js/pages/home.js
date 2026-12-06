@@ -102,7 +102,7 @@ function globe(origin) {
   /* where the globe sits for a given scroll progress */
   const layout = p => {
     const narrow = W < 860, rtl = document.dir === 'rtl', m = Math.min(W, H);
-    const drop = settle(clamp(p / 0.22)), grow = easeOut(clamp((p - 0.22) / 0.6));
+    const drop = settle(clamp(p / 0.42)), grow = easeOut(clamp((p - 0.32) / 0.6));
     const R = narrow ? lerp(W * 0.36, W * 0.95, grow) : lerp(m * 0.27, m * 0.62, grow);
     const cx = narrow ? W * 0.5 : lerp(rtl ? W * 0.3 : W * 0.7, rtl ? W * 0.36 : W * 0.64, grow);
     const rest = narrow ? lerp(H * 0.72, H * 0.98, grow) : H * 0.5;

@@ -476,6 +476,7 @@ C.renderResult = async (result, mount, opts = {}) => {
 /* Scanning placeholder: the timeline appears at once so the wait is visible. */
 C.showScanning = (mount, labels) => {
   mount.innerHTML = '';
+  C.emit('scan:start');
   const ul = el('ol', 'timeline');
   (labels || ['scanning']).forEach((k, i) => ul.appendChild(el('li', i === 0 ? 'run' : null, label('chk_', k))));
   mount.appendChild(ul);
@@ -483,6 +484,7 @@ C.showScanning = (mount, labels) => {
 };
 C.showError = (mount, err) => {
   mount.innerHTML = '';
+  C.emit('scan:error');
   const box = el('div', 'empty');
   box.appendChild(el('p', 'msg-error', C.errorText(err)));
   mount.appendChild(box);

@@ -1,124 +1,183 @@
-/* Page heroes: one moving, touchable picture per tool page, in the homepage's dot style.
+/* Page heroes: one live, touchable picture per tool page, in the homepage's dot style.
+   They follow what the page is really doing (the events below), and rest calmly in between.
    <div class="tool-hero" data-hero="link|file|hidden"><canvas></canvas></div>
-   link   — links slide through a scanner gate; drag any link and throw it through the gate yourself.
-   file   — a file made of dots is scanned line by line; grab the scan line and move it.
-   hidden — a picture with a lens over the hidden bit layer; drag the lens around. */
+   link   — your link joins the queue as you type, waits in the scanner gate while it is checked and
+            leaves in its verdict colour. Any link can be grabbed and thrown through the gate.
+   file   — the file you chose is drawn in dots and scanned for as long as the scan runs; the dots take
+            the verdict colour. The scan line can be grabbed at any time.
+   hidden — a picture with a lens over its hidden bit layer; your own photo replaces it once chosen.
+   Events: scan:start, scan:error, result (verdict.js); hero:url, hero:file, hero:image (pages). */
 (function () {
 'use strict';
 const C = window.Chawder, { t } = C;
-const MINT = '#70d8a7', CORAL = '#ff4d5e', MUTE = '#8c93a6', FAINT = '#5b6275', DOT = '#2a3346';
-const MONO = '500 13px "Geist Mono", ui-monospace, monospace';
+const MINT = '#70d8a7', CORAL = '#ff4d5e', AMBER = '#ffb547', MUTE = '#8c93a6', DOT = '#2a3346';
+const MONO = '500 13px "Geist Mono", ui-monospace, monospace', SANS = '500 12.5px Geist, Vazirmatn, system-ui, sans-serif';
+const TONE = { no_threats_detected: 'ok', suspicious: 'warn', known_phishing: 'bad', known_malware: 'bad', incomplete: 'na' };
+const INK = { ok: MINT, warn: AMBER, bad: CORAL, na: MUTE };
+const WORD = { ok: 'hero_v_ok', warn: 'hero_v_warn', bad: 'hero_v_bad', na: 'hero_v_na' };
+const ease = (a, b, k) => a + (b - a) * k;
+const cut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
 
 function stage(box, draw) {
   const c = box.querySelector('canvas'), x = c.getContext('2d');
-  const s = { c, x, W: 0, H: 0, on: false, raf: 0, px: -1, py: -1, down: false };
+  const s = { c, x, W: 0, H: 0, on: false, raf: 0, px: -1, py: -1, down: false, t0: performance.now() };
   const size = () => { const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); s.W = r.width; s.H = r.height; c.width = r.width * d; c.height = r.height * d; x.setTransform(d, 0, 0, d, 0, 0); };
   new ResizeObserver(size).observe(c); size();
   const loop = now => { if (!s.on) return; draw(s, now); s.raf = requestAnimationFrame(loop); };
   new IntersectionObserver(([e]) => { s.on = e.isIntersecting; cancelAnimationFrame(s.raf); if (s.on) s.raf = requestAnimationFrame(loop); }).observe(c);
   const at = e => { const r = c.getBoundingClientRect(); s.px = e.clientX - r.left; s.py = e.clientY - r.top; };
   c.addEventListener('pointermove', e => { at(e); s.onmove && s.onmove(e); });
-  c.addEventListener('pointerdown', e => { at(e); if (s.ondown && s.ondown(e)) { s.down = true; c.setPointerCapture(e.pointerId); c.classList.add('grabbing'); } });
-  const up = e => { if (!s.down) return; s.down = false; c.classList.remove('grabbing'); s.onup && s.onup(e); };
+  c.addEventListener('pointerdown', e => { at(e); if (s.ondown && s.ondown(e)) { s.down = true; c.setPointerCapture(e.pointerId); } });
+  const up = e => { if (!s.down) return; s.down = false; s.onup && s.onup(e); };
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   c.addEventListener('pointerleave', () => { if (!s.down) { s.px = -1; s.py = -1; } });
   return s;
 }
+function dotField(s, step, color, shiftX = 0, shiftY = 0) {
+  const { x, W, H } = s; x.fillStyle = color;
+  const ox = ((shiftX % step) + step) % step, oy = ((shiftY % step) + step) % step;
+  for (let gx = ox - step; gx < W + step; gx += step) for (let gy = oy - step; gy < H + step; gy += step) { x.beginPath(); x.arc(gx, gy, 1.05, 0, 7); x.fill(); }
+}
 
 /* ---------- link: the scanner gate ---------- */
-const LINKS = [['github.com/login', 0], ['paypa1-secure.ru/verify', 1], ['youtube.com/watch', 0], ['docs.google.com', 0],
-  ['apple-id-check.top/signin', 1], ['wikipedia.org', 0], ['bank.example/pay', 0], ['free-gift-card.xyz', 1]];
+const SAMPLES = [['github.com/login', 'ok'], ['paypa1-secure.ru/verify', 'bad'], ['docs.google.com', 'ok'], ['apple-id-check.top', 'bad'], ['wikipedia.org', 'ok']];
 function link(box) {
-  let items = [], last = -1e9, n = 0, held = null;
+  const chips = SAMPLES.slice(0, 4).map((smp, i) => ({ text: smp[0], tone: smp[1], slot: i, x: -200, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, side: 'left' }));
+  let mine = null, held = null, nextTrip = performance.now() + 2600, spare = 4;
+  const slotPos = (s, i) => { const gate = s.W * 0.56, col = i % 2, row = i < 2 ? 0 : 1; return [gate * (col ? 0.5 : 0.06), s.H * (row ? 0.74 : 0.2)]; };
   const s = stage(box, (s, now) => {
-    const { x, W, H } = s, gate = W * 0.58, laneH = Math.min(36, (H - 30) / 4);
-    if (!n) for (; n < 3; n++) items.push({ t: LINKS[n], x: gate * (0.62 - n * 0.3), y: 18 + n * laneH * 1.15, vx: 1.3, vy: 0 }), last = now;
+    const { x, W, H } = s, gate = W * 0.56, sec = (now - s.t0) / 1000;
     x.clearRect(0, 0, W, H);
-    x.fillStyle = '#161c2a';
-    for (let gx = 6; gx < W; gx += 12) for (let gy = 6; gy < H; gy += 12) { x.beginPath(); x.arc(gx, gy, 1.1, 0, 7); x.fill(); }
-    if (now - last > (C.reduce ? 1e9 : 1500) && items.length < 7) {
-      items.push({ t: LINKS[n % LINKS.length], x: -200, y: 18 + (n % 4) * laneH * 1.15, vx: 1.3, vy: 0 }); n++; last = now;
-    }
-    const g = x.createLinearGradient(gate - 40, 0, gate + 40, 0);
-    g.addColorStop(0, 'rgba(112,216,167,0)'); g.addColorStop(0.5, 'rgba(112,216,167,.2)'); g.addColorStop(1, 'rgba(112,216,167,0)');
-    x.fillStyle = g; x.fillRect(gate - 40, 0, 80, H); x.fillStyle = MINT; x.fillRect(gate - 1, 0, 2, H);
+    const px = s.px < 0 ? W / 2 : s.px, py = s.py < 0 ? H / 2 : s.py;
+    dotField(s, 14, '#151b28', -(px - W / 2) * 0.03, -(py - H / 2) * 0.03);
+    // the gate: a column of dots that brightens while it works or when the pointer is near
+    const busy = mine && mine.state === 'scanning', near = Math.abs(px - gate) < 60;
+    const glow = busy ? 0.55 + 0.35 * Math.sin(sec * 6) : near ? 0.45 : 0.25;
+    const g = x.createLinearGradient(gate - 46, 0, gate + 46, 0);
+    g.addColorStop(0, 'rgba(112,216,167,0)'); g.addColorStop(0.5, `rgba(112,216,167,${glow * 0.45})`); g.addColorStop(1, 'rgba(112,216,167,0)');
+    x.fillStyle = g; x.fillRect(gate - 46, 0, 92, H);
+    for (let gy = 6; gy < H; gy += 7) { x.globalAlpha = glow + 0.35 * Math.sin(gy * 0.2 + sec * (busy ? 9 : 2)); x.fillStyle = MINT; x.fillRect(gate - 1, gy, 2, 3); }
+    x.globalAlpha = 1;
     x.font = MONO; x.textBaseline = 'middle';
+    // a sample walks through now and then, only while nothing real is happening
+    if (!C.reduce && now > nextTrip && !held && (!mine || mine.state !== 'scanning')) {
+      const c = chips.find(c => c.side === 'left'); if (c) { c.side = 'trip'; c.tx = W + 40; } nextTrip = now + 5200;
+    }
+    const all = mine ? [...chips, mine] : chips;
+    for (const c of all) {
+      c.w = x.measureText(c.text).width + 26;
+      if (c === held || c === mine) continue;
+      if (c.side === 'left') { const [sx, sy] = slotPos(s, c.slot); c.tx = sx; c.ty = sy + Math.sin(sec * 1.3 + c.slot) * 3; }
+      if (c.vx || c.vy) { c.x += c.vx; c.y += c.vy; c.vx *= 0.92; c.vy *= 0.92; if (Math.abs(c.vx) + Math.abs(c.vy) < 0.3) { c.vx = c.vy = 0; c.side = c.x + c.w / 2 > gate ? 'trip' : 'left'; if (c.side === 'trip') c.tx = W + 40; } }
+      else { const k = c.side === 'trip' ? 0.025 : 0.08; c.x = ease(c.x, c.tx, k); c.y = ease(c.y, c.ty == null ? c.y : c.ty, 0.08); }
+      c.y = Math.max(6, Math.min(H - 34, c.y));
+      // crossing the gate decides a sample's fate
+      if (c !== mine && !c.judged && c.x + c.w / 2 > gate) { c.judged = now; C.sound.play(c.tone === 'bad' ? 'danger' : 'blip'); if (c.tone === 'bad') { c.side = 'caught'; c.tx = gate + 14; c.vx = 0; } }
+      if (c.side === 'caught' && now - c.judged > 2600) { c.side = 'trip'; c.tx = W + 60; c.gone = true; }
+      if (c !== mine && c.x > W + 20) { const smp = SAMPLES[spare++ % SAMPLES.length]; Object.assign(c, { text: smp[0], tone: smp[1], x: -c.w - 20, side: 'left', judged: 0, gone: false }); }
+    }
+    // your link
+    if (mine) {
+      const tx = mine.state === 'typing' ? gate - mine.w - 36 : mine.state === 'scanning' ? gate - mine.w / 2 : gate + 30;
+      if (mine !== held) { mine.x = ease(mine.x, tx, 0.07); mine.y = ease(mine.y, H / 2 - 14, 0.07); }
+    }
     let hover = null;
-    for (const it of items) {
-      if (it !== held) {
-        it.x += C.reduce ? 0 : it.vx; it.y += it.vy; it.vy *= 0.9; it.vx += (1.3 - it.vx) * 0.02;
-        it.y = Math.max(8, Math.min(H - 34, it.y));
-      }
-      const w = x.measureText(it.t[0]).width + 22;
-      it.w = w;
-      if (!it.done && it.x + w / 2 > gate) { it.done = true; it.at = now; C.sound.play(it.t[1] ? 'danger' : 'blip'); }
-      if (it.done && it.t[1]) { it.x = Math.min(it.x, gate + 6); it.vx = Math.min(it.vx, 0.6); }
-      const past = it.done, bad = it.t[1];
-      x.fillStyle = past ? (bad ? 'rgba(255,77,94,.2)' : 'rgba(112,216,167,.13)') : '#1b2233';
-      x.beginPath(); x.roundRect(it.x, it.y, w, 28, 7); x.fill();
-      if (s.px >= it.x && s.px <= it.x + w && s.py >= it.y && s.py <= it.y + 28) hover = it;
-      if (it === held || it === hover) { x.strokeStyle = MUTE; x.lineWidth = 1; x.stroke(); }
-      x.fillStyle = past ? (bad ? CORAL : MINT) : MUTE;
-      x.fillText(it.t[0], it.x + 11, it.y + 14.5);
-      if (past && bad) {
-        const a = 0.5 + 0.5 * Math.sin(now / 130);
-        x.strokeStyle = `rgba(255,77,94,${a})`; x.lineWidth = 1.5; x.strokeRect(it.x - 4, it.y - 4, w + 8, 36);
-        x.fillStyle = CORAL; x.fillText(t('hero_caught'), it.x + w + 12, it.y + 14.5);
+    for (const c of all) {
+      const judged = c === mine ? mine.state === 'done' : c.judged, tone = c === mine ? mine.tone : c.tone, col = judged ? INK[tone] : c === mine ? '#d6d3d4' : MUTE;
+      x.globalAlpha = c.gone ? Math.max(0, 1 - (now - c.judged - 2600) / 600) : 1;
+      x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 12; x.shadowOffsetY = 4;
+      x.fillStyle = judged ? (tone === 'bad' ? 'rgba(255,77,94,.18)' : tone === 'warn' ? 'rgba(255,181,71,.16)' : 'rgba(112,216,167,.13)') : c === mine ? '#222b40' : '#1a2131';
+      x.beginPath(); x.roundRect(c.x, c.y, c.w, 28, 8); x.fill(); x.shadowColor = 'transparent';
+      if (s.px >= c.x && s.px <= c.x + c.w && s.py >= c.y && s.py <= c.y + 28) hover = c;
+      x.strokeStyle = c === mine ? (judged ? col : 'rgba(112,216,167,.7)') : c === hover || c === held ? 'rgba(214,211,212,.4)' : 'rgba(253,247,243,.06)';
+      x.lineWidth = 1; x.stroke();
+      x.fillStyle = col; x.beginPath(); x.arc(c.x + 12, c.y + 14, 3, 0, 7); x.fill();
+      x.fillStyle = judged ? col : c === mine ? '#fdf7f3' : MUTE; x.fillText(c.text, c.x + 21, c.y + 14.5);
+      if (c.side === 'caught') { x.strokeStyle = `rgba(255,77,94,${0.5 + 0.5 * Math.sin(now / 130)})`; x.lineWidth = 1.5; x.strokeRect(c.x - 4, c.y - 4, c.w + 8, 36); }
+      x.globalAlpha = 1;
+    }
+    if (mine) {
+      x.font = SANS; x.textBaseline = 'alphabetic';
+      const label = mine.state === 'typing' ? t('hero_your_link') : mine.state === 'scanning' ? t('hero_checking_link') : t(WORD[mine.tone]);
+      x.fillStyle = mine.state === 'done' ? INK[mine.tone] : MUTE;
+      x.fillText(label, Math.max(6, mine.x), mine.y - 8);
+      if (mine.state === 'scanning') for (let k = 0; k < 3; k++) { // rings travel out from the gate
+        const r = ((sec * 40 + k * 26) % 78); x.strokeStyle = `rgba(112,216,167,${0.4 * (1 - r / 78)})`; x.lineWidth = 1.2;
+        x.beginPath(); x.ellipse(gate, mine.y + 14, mine.w / 2 + r, 14 + r * 0.6, 0, 0, 7); x.stroke();
       }
     }
-    items = items.filter(it => it.x < W + 40 && !(it.done && it.t[1] && now - it.at > 3200));
     s.c.style.cursor = held ? 'grabbing' : hover ? 'grab' : '';
     s.hover = hover;
   });
-  s.ondown = () => { if (!s.hover) return false; held = s.hover; held.ox = s.px - held.x; held.oy = s.py - held.y; held.lx = s.px; return true; };
-  s.onmove = () => { if (!held) return; held.vx = s.px - held.lx; held.lx = s.px; held.x = s.px - held.ox; held.y = s.py - held.oy; };
-  s.onup = () => { if (held) { held.vx = Math.max(-6, Math.min(12, held.vx)); held = null; } };
+  s.ondown = () => { if (!s.hover) return false; held = s.hover; held.ox = s.px - held.x; held.oy = s.py - held.y; held.lx = s.px; held.ly = s.py; return true; };
+  s.onmove = () => { if (!held) return; held.vx = s.px - held.lx; held.vy = s.py - held.ly; held.lx = s.px; held.ly = s.py; held.x = s.px - held.ox; held.y = s.py - held.oy; };
+  s.onup = () => { if (!held) return; held.vx = Math.max(-14, Math.min(14, held.vx)) * 1.4; held.vy = Math.max(-10, Math.min(10, held.vy)); if (held === mine) held.vx = held.vy = 0; held = null; };
+  C.on('hero:url', v => {
+    v = (v || '').trim().replace(/^https?:\/\//i, '');
+    if (!v) { if (mine && mine.state === 'typing') mine = null; return; }
+    if (!mine || mine.state === 'done') mine = { text: '', x: -220, y: s.H / 2 - 14, state: 'typing', tone: 'na', side: 'mine' };
+    mine.text = cut(v, 30);
+  });
+  C.on('scan:start', () => { if (mine) { mine.state = 'scanning'; C.sound.play('scan'); } });
+  C.on('result', r => { if (mine && r.kind === 'url') { mine.state = 'done'; mine.tone = TONE[r.verdict] || 'na'; } });
+  C.on('scan:error', () => { if (mine) mine.state = 'typing'; });
 }
 
-/* ---------- file: the dot file and its scan line ---------- */
+/* ---------- file: the dot file ---------- */
 function file(box) {
-  const t0 = performance.now(); let drops = [], manual = null, verdictAt = 0;
+  let state = 'idle', tone = 'na', name = '', ext = '', manual = null, doneAt = 0, drops = [];
   const s = stage(box, (s, now) => {
-    const { x, W, H } = s, step = 8, fw = 112, fh = Math.min(144, H - 60), fx = W / 2 - fw / 2, fy = (H - fh) / 2 - 12;
+    const { x, W, H } = s, step = 8, fw = 104, fh = Math.min(136, H - 64), fx = W / 2 - fw / 2, fy = (H - fh) / 2 - 14;
+    const sec = (now - s.t0) / 1000;
     x.clearRect(0, 0, W, H);
-    const cycle = ((now - t0) / 1000) % 6.5;
-    const scan = manual != null ? manual : C.reduce ? 1 : Math.min(1, cycle / 3.8);
+    dotField(s, 14, '#131826');
+    let scan = -1;                                     // -1: no line
+    if (manual != null) scan = manual;
+    else if (state === 'scanning') scan = C.reduce ? 0.5 : 0.5 - 0.5 * Math.cos(sec * 2.2);  // sweeps down and up while it waits
+    const since = (now - doneAt) / 1000;
     for (let gy = 0; gy < fh; gy += step) for (let gx = 0; gx < fw; gx += step) {
       if (gx > fw - 32 && gy < 32 && gx - (fw - 32) > gy) continue; // folded corner
-      const lit = gy / fh < scan;
-      x.fillStyle = lit ? `rgba(112,216,167,${0.25 + 0.4 * Math.abs(Math.sin(gx * 7.3 + gy * 3.1 + now / 300))})` : DOT;
-      x.beginPath(); x.arc(fx + gx + 4, fy + gy + 4, 1.6, 0, 7); x.fill();
+      const wave = Math.abs(Math.sin(gx * 7.3 + gy * 3.1 + now / 320));
+      let col = DOT, a = 1;
+      if (state === 'idle') { a = 0.55 + 0.45 * Math.sin(sec * 1.4 - gy * 0.03); }
+      if (state === 'scanning' || manual != null) { const lit = scan >= 0 && Math.abs(gy / fh - scan) < 0.18; if (lit) { col = MINT; a = 0.3 + 0.5 * wave; } }
+      if (state === 'done' && manual == null) { const reached = gy / fh < since * 1.8; if (reached) { col = INK[tone]; a = 0.35 + 0.45 * wave; } }
+      x.globalAlpha = a; x.fillStyle = col; x.beginPath(); x.arc(fx + gx + 4, fy + gy + 4, 1.6, 0, 7); x.fill();
     }
-    const ly = fy + scan * fh;
-    const near = Math.abs(s.py - ly) < 14 && s.px > fx - 30 && s.px < fx + fw + 30;
-    s.near = near;
-    if (scan < 1 || manual != null) {
-      x.fillStyle = MINT; x.fillRect(fx - 18, ly - 1, fw + 36, near || manual != null ? 3 : 2);
+    x.globalAlpha = 1;
+    if (ext) { x.font = '900 22px Doto, "Geist Mono", monospace'; x.textAlign = 'center'; x.fillStyle = state === 'done' ? INK[tone] : '#d6d3d4'; x.fillText(ext, W / 2, fy + fh * 0.62); }
+    if (scan >= 0) {
+      const ly = fy + scan * fh;
+      x.fillStyle = MINT; x.fillRect(fx - 18, ly - 1, fw + 36, manual != null ? 3 : 2);
       x.beginPath(); x.arc(fx - 18, ly, 4, 0, 7); x.arc(fx + fw + 18, ly, 4, 0, 7); x.fill();
-      if (Math.random() < 0.5) drops.push({ x: fx + Math.random() * fw, y: ly, s: (Math.random() * 256 | 0).toString(16).padStart(2, '0') });
+      if (Math.random() < 0.45) drops.push({ x: fx + Math.random() * fw, y: ly, s: (Math.random() * 256 | 0).toString(16).padStart(2, '0') });
     }
-    x.font = '11px "Geist Mono", monospace';
-    drops.forEach(d => { d.y += 1.5; x.fillStyle = `rgba(140,147,166,${Math.max(0, 1 - (d.y - fy) / fh)})`; x.fillText(d.s, d.x, d.y); });
+    x.font = '11px "Geist Mono", monospace'; x.textAlign = 'start';
+    drops.forEach(d => { d.y += 1.4; x.fillStyle = `rgba(140,147,166,${Math.max(0, 1 - (d.y - fy) / fh)})`; x.fillText(d.s, d.x, d.y); });
     drops = drops.filter(d => d.y < fy + fh + 10).slice(-70);
-    x.font = '600 14px Geist, system-ui, sans-serif'; x.textAlign = 'center';
-    if (scan >= 1) { if (!verdictAt) { verdictAt = now; C.sound.play('safe'); } x.fillStyle = MINT; x.fillText(t('hero_clean'), W / 2, fy + fh + 30); }
-    else { verdictAt = 0; x.fillStyle = MUTE; x.fillText(t('hero_checking', { n: Math.round(scan * 100) }), W / 2, fy + fh + 30); }
+    x.font = '600 14px Geist, Vazirmatn, system-ui, sans-serif'; x.textAlign = 'center';
+    const line = state === 'idle' ? t('hero_file_idle') : state === 'scanning' ? t('hero_file_scanning', { name: cut(name, 26) }) : t(WORD[tone]);
+    x.fillStyle = state === 'done' ? INK[tone] : MUTE; x.fillText(line, W / 2, fy + fh + 32);
     x.textAlign = 'start';
-    s.c.style.cursor = manual != null ? 'grabbing' : near ? 'grab' : '';
+    s.near = Math.abs(s.py - (fy + (scan >= 0 ? scan : 0.5) * fh)) < 30 && s.px > fx - 30 && s.px < fx + fw + 30;
+    s.c.style.cursor = manual != null ? 'grabbing' : s.near ? 'grab' : '';
     s.fy = fy; s.fh = fh;
   });
   s.ondown = () => { if (!s.near) return false; manual = Math.max(0, Math.min(1, (s.py - s.fy) / s.fh)); return true; };
   s.onmove = () => { if (manual != null) manual = Math.max(0, Math.min(1, (s.py - s.fy) / s.fh)); };
   s.onup = () => { manual = null; };
+  C.on('hero:file', f => { name = f.name || ''; const m = name.match(/\.([a-z0-9]{1,5})$/i); ext = m ? '.' + m[1].toUpperCase() : ''; state = 'scanning'; });
+  C.on('result', r => { if (r.kind === 'file' && state === 'scanning') { state = 'done'; tone = TONE[r.verdict] || 'na'; doneAt = performance.now(); } });
+  C.on('scan:error', () => { state = 'idle'; ext = ''; });
 }
 
 /* ---------- hidden: the lens over the bit layer ---------- */
 function hidden(box) {
-  const img = document.createElement('canvas'), bits = document.createElement('canvas');
-  let built = '', lx = -1, ly = -1, grabbed = false, idleSince = 0;
-  const build = (W, H) => {
-    img.width = bits.width = W; img.height = bits.height = H;
-    const a = img.getContext('2d'), b = bits.getContext('2d');
+  const pic = document.createElement('canvas'), bits = document.createElement('canvas');
+  let built = '', lx = -1, ly = -1, grabbed = false, idleSince = 0, photo = null, isMine = false;
+  const scenery = (W, H) => {
+    pic.width = bits.width = W; pic.height = bits.height = H;
+    const a = pic.getContext('2d'), b = bits.getContext('2d');
     const g = a.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#16233f'); g.addColorStop(0.55, '#34497a'); g.addColorStop(1, '#d98f6a');
     a.fillStyle = g; a.fillRect(0, 0, W, H);
@@ -131,23 +190,37 @@ function hidden(box) {
     b.font = '900 30px Doto, "Geist Mono", monospace'; b.fillStyle = MINT; b.textAlign = 'center'; b.textBaseline = 'middle';
     b.fillText('MEET AT 9', W / 2, H / 2);
   };
+  // your photo: drawn to cover the hero; the lens shows the lowest bit of each pixel, read at full size
+  const fromPhoto = (W, H) => {
+    const iw = photo.naturalWidth, ih = photo.naturalHeight, k = Math.min(1, 1600 / Math.max(iw, ih));
+    const full = document.createElement('canvas'); full.width = Math.round(iw * k); full.height = Math.round(ih * k);
+    const f = full.getContext('2d', { willReadFrequently: true }); f.drawImage(photo, 0, 0, full.width, full.height);
+    const d = f.getImageData(0, 0, full.width, full.height), px = d.data;
+    for (let i = 0; i < px.length; i += 4) { const on = (px[i] ^ px[i + 1] ^ px[i + 2]) & 1; px[i] = on ? 112 : 10; px[i + 1] = on ? 216 : 14; px[i + 2] = on ? 167 : 22; }
+    const plane = document.createElement('canvas'); plane.width = full.width; plane.height = full.height; plane.getContext('2d').putImageData(d, 0, 0);
+    pic.width = bits.width = W; pic.height = bits.height = H;
+    const sc = Math.max(W / iw, H / ih), dw = iw * sc, dh = ih * sc, ox = (W - dw) / 2, oy = (H - dh) / 2;
+    pic.getContext('2d').drawImage(photo, ox, oy, dw, dh);
+    const b = bits.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(plane, ox, oy, dw, dh);
+  };
   const s = stage(box, (s, now) => {
     const { x, W, H } = s, R = Math.min(58, H * 0.3);
-    if (built !== W + 'x' + H) { build(W, H); built = W + 'x' + H; }
-    if (!grabbed && now - idleSince > 2500) { lx = W / 2 + Math.cos(now / 1500) * W * 0.3; ly = H / 2 + Math.sin(now / 1100) * H * 0.2; }
-    x.drawImage(img, 0, 0, W, H);
+    const key = W + 'x' + H + (isMine ? 'p' : '');
+    if (built !== key) { (isMine ? fromPhoto : scenery)(W, H); built = key; }
+    if (!grabbed && now - idleSince > 2500) { lx = W / 2 + Math.cos(now / 1700) * W * 0.3; ly = H / 2 + Math.sin(now / 1300) * H * 0.2; }
+    x.drawImage(pic, 0, 0, W, H);
     x.save(); x.beginPath(); x.arc(lx, ly, R, 0, 7); x.clip(); x.drawImage(bits, 0, 0, W, H); x.restore();
     x.strokeStyle = MINT; x.lineWidth = 2; x.beginPath(); x.arc(lx, ly, R, 0, 7); x.stroke();
     x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(lx + R * 0.72, ly + R * 0.72); x.lineTo(lx + R * 1.15, ly + R * 1.15); x.stroke();
-    x.font = '500 12.5px Geist, system-ui, sans-serif'; x.fillStyle = 'rgba(214,211,212,.85)';
-    x.textAlign = 'end'; x.fillText(t('hero_lens'), W - 12, 20); x.textAlign = 'start';
+    x.font = SANS; x.fillStyle = 'rgba(253,247,243,.9)'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 6;
+    x.textAlign = 'end'; x.fillText(t(isMine ? 'hero_lens_mine' : 'hero_lens'), W - 12, 20); x.textAlign = 'start'; x.shadowColor = 'transparent';
     s.inLens = Math.hypot(s.px - lx, s.py - ly) < R;
     s.c.style.cursor = grabbed ? 'grabbing' : s.inLens ? 'grab' : '';
-    s.R = R;
   });
   s.ondown = () => { if (!s.inLens) return false; grabbed = { dx: s.px - lx, dy: s.py - ly }; C.sound.play('click'); return true; };
   s.onmove = () => { if (grabbed) { lx = s.px - grabbed.dx; ly = s.py - grabbed.dy; } };
   s.onup = () => { grabbed = false; idleSince = performance.now(); };
+  C.on('hero:image', img => { const go = () => { photo = img; isMine = true; built = ''; }; if (img.complete && img.naturalWidth) go(); else img.addEventListener('load', go, { once: true }); });
 }
 
 const KINDS = { link, file, hidden };
