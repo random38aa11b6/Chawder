@@ -1,0 +1,60 @@
+<!--meta {"title":"Admin · Chawder","desc":"Chawder administration.","page":"admin","titleKey":"nav_admin","scripts":["vendor/face-api.js","js/face-models.js","js/pages/admin.js"]} -->
+<div class="wrap">
+  <form class="card login" id="login" hidden>
+    <h1 style="font-size:28px;margin-bottom:6px" data-i18n="admin_login_title">Sign in</h1>
+    <p class="hint" style="margin-bottom:18px" data-i18n="admin_login_hint"></p>
+    <label class="field"><span data-i18n="admin_username">Username</span><input class="input" name="username" autocomplete="username" required dir="ltr"></label>
+    <label class="field"><span data-i18n="admin_password">Password</span><input class="input" name="password" type="password" autocomplete="current-password" required dir="ltr"></label>
+    <p class="msg-error" id="login-error" role="alert"></p>
+    <button class="btn btn-primary" type="submit" style="width:100%" data-i18n="admin_sign_in">Sign in</button>
+  </form>
+
+  <div id="console" hidden>
+    <header class="tool-head"><svg class="glyph" aria-hidden="true"><use href="#i-shield"/></svg>
+      <div><h1 data-i18n="admin_title">Admin console</h1><p data-i18n="admin_lede"></p></div></header>
+    <div class="tabs" role="tablist" style="max-width:640px">
+      <button type="button" role="tab" aria-selected="true" data-tab="people" data-i18n="admin_people">People</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="history" data-i18n="admin_history">Scan history</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="cases" data-i18n="admin_cases">Cases</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="account" data-i18n="admin_account">Account</button>
+    </div>
+
+    <section data-view="people">
+      <form class="card" id="add-person" style="margin-bottom:18px">
+        <h2 data-i18n="admin_add_person">Add a person</h2>
+        <div class="row" style="align-items:flex-end">
+          <label class="field" style="flex:1 1 220px;margin:0"><span data-i18n="admin_name">Name</span><input class="input" name="name" maxlength="80" required></label>
+          <label class="btn btn-ghost" style="flex:none"><span data-i18n="admin_photos">Choose 1–5 photos</span><input type="file" name="photos" accept="image/*" multiple hidden></label>
+          <button class="btn btn-primary" type="submit" data-i18n="admin_save_person">Save person</button>
+        </div>
+        <p class="hint" id="add-status" style="margin-top:10px" data-i18n="admin_photos_hint"></p>
+      </form>
+      <div class="people" id="people"></div>
+    </section>
+
+    <section data-view="history" hidden>
+      <div class="filters">
+        <select class="input" id="f-kind"><option value="" data-i18n="admin_all_kinds">All tools</option><option value="url">Link</option><option value="qr">QR</option><option value="file">File</option><option value="hidden">Hidden data</option><option value="ip">IP</option></select>
+        <select class="input" id="f-verdict"><option value="" data-i18n="admin_all_verdicts">All verdicts</option><option value="known_malware" data-i18n="v_known_malware"></option><option value="known_phishing" data-i18n="v_known_phishing"></option><option value="suspicious" data-i18n="v_suspicious"></option><option value="no_threats_detected" data-i18n="v_no_threats_detected"></option><option value="incomplete" data-i18n="v_incomplete"></option></select>
+        <input class="input" type="date" id="f-since">
+      </div>
+      <div class="table-wrap card" style="padding:0"><table class="table"><thead><tr><th data-i18n="admin_when">When</th><th data-i18n="admin_kind">Tool</th><th data-i18n="admin_target">Target</th><th data-i18n="admin_verdict">Verdict</th><th></th></tr></thead><tbody id="scans"></tbody></table></div>
+    </section>
+
+    <section data-view="cases" hidden>
+      <p class="hint" style="margin-bottom:14px" data-i18n="admin_cases_hint"></p>
+      <div class="cases" id="cases"></div>
+    </section>
+
+    <section data-view="account" hidden>
+      <form class="card" id="pw-change" style="max-width:460px">
+        <h2 data-i18n="admin_change_pw">Change password</h2>
+        <label class="field"><span data-i18n="admin_old_pw">Current password</span><input class="input" name="old" type="password" autocomplete="current-password" required dir="ltr"></label>
+        <label class="field"><span data-i18n="admin_new_pw">New password (10 characters or more)</span><input class="input" name="new" type="password" autocomplete="new-password" minlength="10" required dir="ltr"></label>
+        <p class="msg-error" id="pw-error" role="alert"></p>
+        <div class="row"><button class="btn btn-primary" type="submit" data-i18n="admin_change_pw_go">Change password</button>
+          <button class="btn btn-ghost" type="button" id="logout" data-i18n="admin_logout">Sign out</button></div>
+      </form>
+    </section>
+  </div>
+</div>

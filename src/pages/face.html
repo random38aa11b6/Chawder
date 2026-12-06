@@ -1,73 +1,20 @@
-<!--meta {"title":"Face verification · Chawder","desc":"Detect faces live, trace their outline and match them against your registered people. Runs on your device.","page":"face","titleKey":"tool_face","scripts":["vendor/face-api.js","js/face.js"]} -->
-<section class="tool-head">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="/" data-i18n="nav_home">Home</a><span aria-hidden="true">/</span><span data-i18n="nav_tools">Tools</span></nav>
-  <div class="th-row"><i class="ic ic-face lg"></i><div><h1 data-i18n="tool_face">Face verification</h1><p data-i18n="desc_face"></p></div></div>
-</section>
-
-<div class="face-ws">
-  <div class="face-main">
-    <div class="stage" id="faceStage" data-mode="idle">
-      <video id="faceVideo" playsinline muted></video>
-      <img id="facePhoto" alt="">
-      <canvas id="faceCanvas"></canvas>
-      <div class="stage-idle">
-        <svg viewBox="0 0 200 200" aria-hidden="true"><g class="ring"><circle cx="100" cy="100" r="84"/></g><path d="M100 50c-24 0-38 19-38 43 0 28 17 52 38 52s38-24 38-52c0-24-14-43-38-43Z"/><path d="M32 44V26h18M168 44V26h-18M32 156v18h18M168 156v18h-18"/></svg>
-        <p id="idleMsg" data-i18n="face_idle">Start the camera or upload a photo</p>
-      </div>
-      <div class="hud">
-        <span class="chip" id="faceStatus" data-kind="busy" data-i18n="face_load">Loading recognition models…</span>
-        <span class="chip"><b id="faceCount">0</b>&nbsp;<span data-i18n="face_faces">faces in view</span></span>
-        <span class="chip rec" hidden id="recChip"><i></i>LIVE</span>
+<!--meta {"title":"Face check · Chawder","desc":"Point the camera at a face and see whether it is in the registered roster.","page":"face","titleKey":"tool_face","scripts":["vendor/face-api.js","js/face-models.js","js/pages/face.js"]} -->
+<div class="wrap">
+  <header class="tool-head"><svg class="glyph" aria-hidden="true"><use href="#i-face"/></svg>
+    <div><h1 data-i18n="tool_face" data-decrypt>Face check</h1><p data-i18n="face_lede"></p></div></header>
+  <div class="ws">
+    <div class="card">
+      <h2 data-i18n="face_how_title">How it works</h2>
+      <p class="hint" data-i18n="face_how"></p>
+      <p class="hint" style="margin-top:12px" data-i18n="face_privacy"></p>
+      <div class="row" style="margin-top:18px"><button class="btn btn-ghost btn-sm" type="button" id="stop" hidden data-i18n="face_stop">Stop camera</button></div>
+    </div>
+    <div>
+      <div class="stage" id="stage">
+        <video id="video" playsinline muted></video><canvas id="hud"></canvas>
+        <div class="stage-idle" id="idle"><button class="btn btn-primary" type="button" id="start" data-i18n="face_start">Open camera</button><p class="hint" id="cam-msg"></p></div>
+        <span class="status" id="status" hidden></span>
       </div>
     </div>
-    <div class="stage-bar">
-      <button class="btn primary" id="faceStart"><span data-i18n="face_start">Start camera</span></button>
-      <button class="btn ghost" id="faceStop" hidden><span data-i18n="face_stop">Stop camera</span></button>
-      <button class="btn primary" id="faceCheck" disabled><span data-i18n="face_check">Verify identity</span></button>
-      <label class="btn ghost" id="facePhotoBtn"><input type="file" accept="image/*" id="facePhotoInput" class="sr"><span data-i18n="face_photo">Check a photo</span></label>
-      <select id="camSelect" class="cam-select" hidden aria-label="Camera"></select>
-    </div>
-    <p class="msg" id="camMsg" role="status"></p>
-    <p class="fine" data-i18n="face_notice">Faces are processed on this device.</p>
   </div>
-
-  <aside class="face-side">
-    <div class="tabs" role="tablist">
-      <button role="tab" aria-selected="true" data-tab="result" data-i18n="face_tab_result">Result</button>
-      <button role="tab" aria-selected="false" data-tab="register" data-i18n="face_register">Register</button>
-      <button role="tab" aria-selected="false" data-tab="people"><span data-i18n="face_people">People</span> <b class="count" id="enrolledCount">0</b></button>
-    </div>
-    <div class="panel tab-panel" data-panel="result">
-      <div id="faceResult" class="face-result"><div class="fr-empty"><i class="ic ic-face"></i><p data-i18n="face_result_empty">Press “Verify identity” while one person faces the camera.</p></div></div>
-      <div class="setting">
-        <label for="threshold"><span data-i18n="face_threshold">Match strictness</span> <b id="thrVal"></b></label>
-        <input type="range" id="threshold" min="0.35" max="0.65" step="0.01">
-        <div class="setting-ends"><span data-i18n="face_strict">Strict</span><span data-i18n="face_loose">Lenient</span></div>
-      </div>
-    </div>
-    <form class="panel tab-panel" data-panel="register" id="enroll" hidden novalidate>
-      <label class="field"><span data-i18n="face_name">Full name</span><input id="enName" autocomplete="off"></label>
-      <div class="two">
-        <label class="field"><span data-i18n="face_id">ID number</span><input id="enId" autocomplete="off" dir="ltr"></label>
-        <label class="field"><span data-i18n="face_dept">Department</span><input id="enDept" autocomplete="off"></label>
-      </div>
-      <label class="check"><input type="checkbox" id="enConsent"><span data-i18n="face_consent">I agree to store this person's face template on this device.</span></label>
-      <div class="form-actions">
-        <button type="button" class="btn primary" id="enrolCamera" disabled><span data-i18n="face_from_camera">Capture from camera</span></button>
-        <label class="btn ghost"><input type="file" accept="image/*" id="enrolPhotoInput" class="sr"><span data-i18n="face_from_photo">Upload a photo</span></label>
-      </div>
-      <p class="msg" id="enMsg" role="status"></p>
-    </form>
-    <div class="panel tab-panel" data-panel="people" hidden>
-      <h3 data-i18n="face_roster_static">Organization roster</h3>
-      <ul class="people" id="rosterStatic"></ul>
-      <h3 data-i18n="face_on_device">Saved on this device</h3>
-      <ul class="people" id="rosterLocal"></ul>
-      <div class="form-actions">
-        <button class="btn ghost sm" id="copyRoster"><span data-i18n="face_copy">Export roster</span></button>
-        <button class="btn danger sm" id="deleteAll"><span data-i18n="face_delete_all">Delete all face data</span></button>
-      </div>
-      <textarea id="rosterJson" rows="3" hidden readonly dir="ltr"></textarea>
-    </div>
-  </aside>
 </div>
