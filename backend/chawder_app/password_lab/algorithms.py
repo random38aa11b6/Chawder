@@ -17,7 +17,7 @@ import bcrypt as _bcrypt
 from argon2 import PasswordHasher as _Argon2Hasher
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM, ChaCha20Poly1305 as _ChaCha
 
-from .crack_time import estimate
+from .crack_time import estimate, seconds_for
 
 b64 = lambda raw: base64.b64encode(raw).decode("ascii")
 
@@ -32,6 +32,7 @@ class AlgorithmOutput:
     salted: bool
     crack_seconds: float | None
     extra: dict[str, Any] = field(default_factory=dict)
+    guesses_per_second: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -44,13 +45,19 @@ class PasswordAlgorithm(ABC):
     salted: bool = False
     guesses_per_second: float | None = None
 
-    def process(self, password: str) -> AlgorithmOutput:
-        """Template method: time the computation and attach the crack-time estimate."""
+    def process(self, password: str, guesses_log10: float | None = None) -> AlgorithmOutput:
+        """Template method: time the computation and attach the crack-time estimate.
+
+        guesses_log10 is how many guesses the attacker needs (from the word-list attack); without it
+        the estimate assumes blind brute force."""
         start = time.perf_counter()
         output, extra = self._compute(password)
         millis = round((time.perf_counter() - start) * 1000, 2)
-        crack = estimate(password, self.guesses_per_second) if self.guesses_per_second else None
-        return AlgorithmOutput(self.name, self.family, output, millis, self.reversible, self.salted, crack, extra)
+        crack = None
+        if self.guesses_per_second:
+            crack = estimate(password, self.guesses_per_second) if guesses_log10 is None else seconds_for(guesses_log10, self.guesses_per_second)
+        return AlgorithmOutput(self.name, self.family, output, millis, self.reversible, self.salted, crack, extra,
+                               self.guesses_per_second)
 
     @abstractmethod
     def _compute(self, password: str) -> tuple[str, dict[str, Any]]: ...

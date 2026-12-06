@@ -9,7 +9,8 @@ from cryptography.exceptions import InvalidTag
 
 from ..core import InputError
 from .algorithms import DEFAULT_ALGORITHMS, PasswordAlgorithm, _Aead
-from .crack_time import charset_size
+from .attack import ATTACKERS, DictionaryAttack
+from .crack_time import charset_size, guesses_log10
 
 MAX_LENGTH = 128
 
@@ -21,8 +22,11 @@ class PasswordLab:
     def run(self, password: str) -> dict[str, Any]:
         if not isinstance(password, str) or not 1 <= len(password) <= MAX_LENGTH:
             raise InputError("err_password_length")
-        return {"length": len(password), "charset": charset_size(password),
-                "results": [algorithm.process(password) for algorithm in self.algorithms]}
+        attack = DictionaryAttack().run(password)
+        needed = guesses_log10(attack, password)
+        return {"length": len(password), "charset": charset_size(password), "attack": attack,
+                "guesses_log10": needed, "attackers": [dict(a) for a in ATTACKERS],
+                "results": [algorithm.process(password, needed) for algorithm in self.algorithms]}
 
     def decrypt(self, algorithm: str, key_b64: str, nonce_b64: str, ciphertext_b64: str) -> str:
         cipher = next((a for a in self.algorithms if a.name == algorithm and isinstance(a, _Aead)), None)
