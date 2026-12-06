@@ -5,6 +5,7 @@ import ipaddress
 from collections.abc import Mapping
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from urllib.parse import urlsplit
 
 from ..core import Finding, InputError, ProviderUnavailable, ScanResult, Scanner, Severity, Verdict
@@ -31,17 +32,25 @@ def _edit_distance_one(a: str, b: str) -> bool:
     return any(long_[:i] + long_[i + 1:] == short for i in range(len(long_)))
 
 
+# Shared worker threads. A scan must finish well inside the 60 s function limit, so slow
+# outside calls run side by side and the site audit gets a hard deadline.
+_POOL = ThreadPoolExecutor(max_workers=16, thread_name_prefix="chawder-scan")
+AUDIT_TIMEOUT = 15.0
+
+
 class UrlScanner(Scanner):
     kind = "url"
 
     def __init__(self, sources: list[ReputationSource], top_sites, rdap, dns,
-                 auditor: "SiteSecurityAuditor | None" = None, brands: tuple[str, ...] = BRANDS) -> None:
+                 auditor: "SiteSecurityAuditor | None" = None, brands: tuple[str, ...] = BRANDS,
+                 audit_timeout: float = AUDIT_TIMEOUT) -> None:
         self.sources = sources
         self.top_sites = top_sites
         self.rdap = rdap
         self.dns = dns
         self.auditor = auditor
         self.brands = brands
+        self.audit_timeout = audit_timeout
 
     def scan(self, request: Mapping[str, Any]) -> ScanResult:
         return self.scan_url(str(request.get("url", "")), audit=bool(request.get("audit", True)))
@@ -84,11 +93,12 @@ class UrlScanner(Scanner):
             result.add_pivot("ip", host)
         result.verdict = self._decide(result, hits)
         if audit and self.auditor and not result.verdict.is_threat:
+            future = _POOL.submit(self.auditor.audit, clean_url)
             try:
-                result.details["site_security"] = self.auditor.audit(clean_url)
+                result.details["site_security"] = future.result(timeout=self.audit_timeout)
                 result.checks_run.append("site_security")
-            except (ProviderUnavailable, InputError, OSError):
-                result.checks_failed.append("site_security")
+            except (ProviderUnavailable, InputError, OSError, FutureTimeout):
+                result.checks_failed.append("site_security")  # a slow site is left to finish on its own
         return result
 
     # -- steps --------------------------------------------------------------
@@ -177,12 +187,12 @@ class UrlScanner(Scanner):
 
     def _reputation(self, result: ScanResult, url: str, host: str) -> list[ReputationHit]:
         hits = []
-        for source in self.sources:
-            if not source.enabled:
-                continue
+        sources = [s for s in self.sources if s.enabled]
+        futures = [_POOL.submit(s.check, url, host) for s in sources]  # asked at the same time
+        for source, future in zip(sources, futures):
             result.checks_run.append(source.name)
             try:
-                hit = source.check(url, host)
+                hit = future.result()
             except ProviderUnavailable:
                 result.checks_failed.append(source.name)
                 continue

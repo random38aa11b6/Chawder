@@ -26,7 +26,7 @@ tests/                   pytest suite with fakes for every network provider
 1. The browser posts to `/api/scan/link` (for example). Vercel rewrites every `/api/*` request to `api/index.py`.
 2. `create_app()` builds the `Container` once per instance (`Container.build(Settings.from_env())`).
 3. The route reads the input. It asks `ScannerRegistry.get("link")` for a scanner and calls `scan(request)`.
-4. `UrlScanner` consults its sources in turn: reputation sources, Tranco rank, RDAP, DNS, and the `SiteSecurityAuditor`. Each finding becomes a `Finding` with a translation key, and the result becomes a `ScanResult` with a `Verdict`.
+4. `UrlScanner` asks all its reputation sources at the same time, then checks the Tranco rank, RDAP and DNS, and runs the `SiteSecurityAuditor` with a 15-second deadline. Each finding becomes a `Finding` with a translation key, and the result becomes a `ScanResult` with a `Verdict`.
 5. `ScanRepository` stores the result under a random public id. The JSON goes back to the browser.
 6. `verdict.js` renders the checks timeline, the verdict, the findings and the tool-specific panels. Text is translated with the `f_*`, `v_*` and `c_*` keys.
 

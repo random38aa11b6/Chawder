@@ -90,3 +90,40 @@ def test_malformed_port_or_bracket_is_input_error(raw):
     with pytest.raises(InputError) as err:
         make_url_scanner().scan({"url": raw})
     assert err.value.message_key == "err_no_url"
+
+
+class _SlowAuditor:
+    def __init__(self, delay):
+        self.delay = delay
+
+    def audit(self, url):
+        import time
+        time.sleep(self.delay)
+        return {"grade": "A", "checks": []}
+
+
+class _SlowSource(FakeSource):
+    def check(self, url, host):
+        import time
+        time.sleep(0.3)
+        return super().check(url, host)
+
+
+def test_slow_site_audit_is_cut_off_and_recorded():
+    import time
+    scanner = make_url_scanner(auditor=_SlowAuditor(2.0), audit_timeout=0.2)
+    start = time.monotonic()
+    result = scanner.scan({"url": "https://example.org/"})
+    assert time.monotonic() - start < 1.0
+    assert "site_security" in result.checks_failed
+    assert result.details["site_security"] is None
+
+
+def test_reputation_sources_are_asked_at_the_same_time():
+    import time
+    scanner = make_url_scanner(sources=[_SlowSource("a"), _SlowSource("b"), _SlowSource("c", hit="phishing")])
+    start = time.monotonic()
+    result = scanner.scan({"url": "https://example.org/"})
+    assert time.monotonic() - start < 0.6
+    assert result.verdict is Verdict.KNOWN_PHISHING
+    assert result.checks_run[:3] == ["a", "b", "c"]
