@@ -92,3 +92,83 @@ class IncidentStateRepository:
             "ON CONFLICT (pivot_kind, pivot_value) DO UPDATE SET status = excluded.status, note = excluded.note, "
             "updated_at = excluded.updated_at",
             (kind, value, status, note[:1000], time.time()))
+
+
+# ---------------------------------------------------------------- admin auth
+from dataclasses import dataclass  # noqa: E402
+
+
+@dataclass(frozen=True)
+class Admin:
+    id: int
+    username: str
+
+
+class AdminRepository:
+    """The password hash never leaves this class except through ``_password_hash`` (used by AuthService)."""
+
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    def create(self, username: str, password_hash: str) -> int:
+        return self.db.insert("INSERT INTO admins (username, password_hash, created_at) VALUES (%s, %s, %s) "
+                              "RETURNING id", (username.lower(), password_hash, time.time()))
+
+    def count(self) -> int:
+        return int(self.db.query_one("SELECT COUNT(*) AS n FROM admins")["n"])
+
+    def get(self, admin_id: int) -> Admin | None:
+        row = self.db.query_one("SELECT id, username FROM admins WHERE id = %s", (admin_id,))
+        return Admin(row["id"], row["username"]) if row else None
+
+    def _password_hash(self, username: str) -> tuple[int, str] | None:
+        row = self.db.query_one("SELECT id, password_hash FROM admins WHERE username = %s", (username.lower(),))
+        return (row["id"], row["password_hash"]) if row else None
+
+    def _password_hash_by_id(self, admin_id: int) -> str | None:
+        row = self.db.query_one("SELECT password_hash FROM admins WHERE id = %s", (admin_id,))
+        return row["password_hash"] if row else None
+
+    def set_password_hash(self, admin_id: int, hash_: str) -> None:
+        self.db.execute("UPDATE admins SET password_hash = %s WHERE id = %s", (hash_, admin_id))
+
+    def touch_login(self, admin_id: int) -> None:
+        self.db.execute("UPDATE admins SET last_login_at = %s WHERE id = %s", (time.time(), admin_id))
+
+
+class SessionRepository:
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    def create(self, token_hash: str, admin_id: int, expires_at: float) -> None:
+        self.db.execute("INSERT INTO sessions (token_hash, admin_id, expires_at, created_at) VALUES (%s, %s, %s, %s)",
+                        (token_hash, admin_id, expires_at, time.time()))
+
+    def get(self, token_hash: str) -> dict[str, Any] | None:
+        return self.db.query_one("SELECT token_hash, admin_id, expires_at FROM sessions WHERE token_hash = %s",
+                                 (token_hash,))
+
+    def delete(self, token_hash: str) -> None:
+        self.db.execute("DELETE FROM sessions WHERE token_hash = %s", (token_hash,))
+
+    def delete_for_admin(self, admin_id: int, keep: str | None = None) -> None:
+        self.db.execute("DELETE FROM sessions WHERE admin_id = %s AND token_hash <> %s", (admin_id, keep or ""))
+
+    def delete_expired(self, now: float) -> None:
+        self.db.execute("DELETE FROM sessions WHERE expires_at < %s", (now,))
+
+
+class LoginAttemptRepository:
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    def record(self, key: str, at: float) -> None:
+        self.db.execute("INSERT INTO login_attempts (key, attempted_at) VALUES (%s, %s)", (key, at))
+
+    def count_since(self, key: str, since: float) -> int:
+        row = self.db.query_one("SELECT COUNT(*) AS n FROM login_attempts WHERE key = %s AND attempted_at >= %s",
+                                (key, since))
+        return int(row["n"])
+
+    def clear(self, key: str) -> None:
+        self.db.execute("DELETE FROM login_attempts WHERE key = %s", (key,))
