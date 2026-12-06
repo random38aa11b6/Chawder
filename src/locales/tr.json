@@ -98,6 +98,8 @@
   "globe_count": "bugünkü listedeki oltalama sitesi",
   "globe_source": "Kaynak: OpenPhish, canlı",
   "globe_aria": "{n} oltalama sunucusunu gösteren küre",
+  "globe_feed_title": "En yeni oltalama sunucuları",
+  "globe_drag": "Döndürmek için küreyi sürükleyin.",
   "tools_title": "Yedi araç, tek gözcü",
   "tools_lede": "Her sonuç hangi kontrollerin yapıldığını, ne bulduklarını ve sırada ne yapmanız gerektiğini söyler.",
 

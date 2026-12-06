@@ -62,9 +62,9 @@ async function knows() {
       if (gen !== run) return; // the language changed mid-typing: the instant redraw has taken over
       if (i >= rows.length) return finish();
       const [k, v, w] = rows[i++], row = line(k, '', w), val = row.lastChild, text = String(v);
-      pre.appendChild(row); row.appendChild(cursor);
+      pre.appendChild(row); row.appendChild(cursor); C.sound && C.sound.play('enter');
       let j = 0;
-      const type = () => { if (gen !== run) return; val.textContent = text.slice(0, ++j); if (j < text.length) setTimeout(type, 14); else setTimeout(next, 90); };
+      const type = () => { if (gen !== run) return; val.textContent = text.slice(0, ++j); if (text[j - 1] !== ' ' && C.sound) C.sound.play('key'); if (j < text.length) setTimeout(type, 14); else setTimeout(next, 90); };
       type();
     };
     next();
@@ -75,64 +75,136 @@ async function knows() {
   return me;
 }
 
-/* ---------- live phishing globe ---------- */
+/* ---------- live phishing globe ----------
+   The section is a tall scroll stage with a pinned viewport. As it scrolls past, the globe drops in,
+   spins faster and comes closer, and the copy reveals itself step by step. It can be dragged to spin,
+   and hovering a red point names the phishing server behind it. */
 function globe(origin) {
-  const c = $('#globe'); if (!c) return;
-  const ctx = c.getContext('2d');
+  const stage = $('#globe-stage'), c = $('#globe'); if (!stage || !c) return;
+  const ctx = c.getContext('2d'), tip = $('#globe-tip'), reveals = [...stage.querySelectorAll('[data-at]')];
   const phone = matchMedia('(pointer: coarse)').matches;
-  const N = phone ? 700 : 1600, pts = [];
+  const N = phone ? 900 : 1800, pts = [];
   for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = Math.PI * (3 - Math.sqrt(5)) * i; pts.push([Math.cos(th) * r, y, Math.sin(th) * r]); }
   const toVec = (lat, lon) => { const p = lat * Math.PI / 180, l = lon * Math.PI / 180; return [Math.cos(p) * Math.sin(l), Math.sin(p), Math.cos(p) * Math.cos(l)]; };
   const slerp = (a, b, f) => { const d = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) || 1e-6, s = Math.sin(d); const k1 = Math.sin((1 - f) * d) / s, k2 = Math.sin(f * d) / s; return [a[0] * k1 + b[0] * k2, a[1] * k1 + b[1] * k2, a[2] * k1 + b[2] * k2]; };
+  const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v)), lerp = (a, b, f) => a + (b - a) * f;
+  const easeOut = f => 1 - Math.pow(1 - f, 3);
+  const settle = f => { const k = 1.70158 * 1.2; return 1 + (k + 1) * Math.pow(f - 1, 3) + k * Math.pow(f - 1, 2); }; // overshoots a little, then lands
   const home = toVec(origin.lat, origin.lon);
-  let arcs = [], W = 0, dpr = 1, visible = true, rot = -origin.lon * Math.PI / 180;
-  const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = c.clientWidth; c.width = W * dpr; c.height = W * dpr; };
+  let arcs = [], W = 0, H = 0, dpr = 1, visible = false, target = 0, prog = 0, dropped = false;
+  let spin = -origin.lon * Math.PI / 180, drag = null, vel = 0, hover = null, lastBlip = 0, ends = [];
+  const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = c.clientWidth; H = c.clientHeight; c.width = W * dpr; c.height = H * dpr; };
   size(); new ResizeObserver(size).observe(c);
-  new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(c);
-  const project = (v, R, cx, tilt) => {
-    const x = v[0] * Math.cos(rot) - v[2] * Math.sin(rot), z0 = v[0] * Math.sin(rot) + v[2] * Math.cos(rot);
-    const y = v[1] * Math.cos(tilt) - z0 * Math.sin(tilt), z = v[1] * Math.sin(tilt) + z0 * Math.cos(tilt);
-    return [cx + x * R, cx - y * R, z];
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { rootMargin: '200px' }).observe(stage);
+  const measure = () => { const r = stage.getBoundingClientRect(), run = r.height - innerHeight; target = C.reduce ? 1 : clamp(-r.top / (run || 1)); };
+  addEventListener('scroll', measure, { passive: true }); addEventListener('resize', measure); measure();
+
+  /* where the globe sits for a given scroll progress */
+  const layout = p => {
+    const narrow = W < 860, rtl = document.dir === 'rtl', m = Math.min(W, H);
+    const drop = settle(clamp(p / 0.22)), grow = easeOut(clamp((p - 0.22) / 0.6));
+    const R = narrow ? lerp(W * 0.36, W * 0.95, grow) : lerp(m * 0.27, m * 0.62, grow);
+    const cx = narrow ? W * 0.5 : lerp(rtl ? W * 0.3 : W * 0.7, rtl ? W * 0.36 : W * 0.64, grow);
+    const rest = narrow ? lerp(H * 0.72, H * 0.98, grow) : H * 0.5;
+    return { R, cx, cy: lerp(-R * 1.3, rest, drop), tilt: lerp(0.12, 0.5, grow), alpha: clamp(p / 0.06) };
   };
+  const project = (v, L) => {
+    const x = v[0] * Math.cos(spin) - v[2] * Math.sin(spin), z0 = v[0] * Math.sin(spin) + v[2] * Math.cos(spin);
+    const y = v[1] * Math.cos(L.tilt) - z0 * Math.sin(L.tilt), z = v[1] * Math.sin(L.tilt) + z0 * Math.cos(L.tilt);
+    return [L.cx + x * L.R, L.cy - y * L.R, z];
+  };
+  let lastScrollSpin = 0;
   const draw = now => {
     requestAnimationFrame(draw);
     if (!visible || document.hidden || !W) return;
-    if (!C.reduce) rot += 0.0018;
-    const R = W * 0.42, cx = W / 2, tilt = 0.35;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, W);
+    prog += (target - prog) * (C.reduce ? 1 : 0.12);
+    if (!dropped && prog > 0.02) { dropped = true; C.sound && C.sound.play('whoosh'); }
+    if (prog < 0.005) dropped = false;
+    for (const el of reveals) el.classList.toggle('on', prog >= +el.dataset.at);
+    // scrolling turns the globe; dragging adds momentum; it always drifts a little
+    const scrollSpin = prog * Math.PI * 2.4;
+    if (!drag) { spin += vel; vel *= 0.94; }
+    spin += (scrollSpin - lastScrollSpin) + (C.reduce ? 0 : 0.0016); lastScrollSpin = scrollSpin;
+    const L = layout(prog);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    ctx.globalAlpha = L.alpha * 0.9;
+    const halo = ctx.createRadialGradient(L.cx, L.cy, L.R * 0.6, L.cx, L.cy, L.R * 1.25);
+    halo.addColorStop(0, 'rgba(112,216,167,0.06)'); halo.addColorStop(1, 'rgba(112,216,167,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(L.cx, L.cy, L.R * 1.25, 0, Math.PI * 2); ctx.fill();
+    const dot = Math.max(1.6, L.R / 170);
     for (const p of pts) {
-      const [x, y, z] = project(p, R, cx, tilt);
-      if (z < -0.1) continue;
-      ctx.globalAlpha = 0.12 + Math.max(0, z) * 0.5; ctx.fillStyle = '#fdf7f3'; ctx.fillRect(x - 1, y - 1, 2, 2);
+      const [x, y, z] = project(p, L);
+      if (z < -0.1 || y < -10 || y > H + 10) continue;
+      ctx.globalAlpha = L.alpha * (0.1 + Math.max(0, z) * 0.5); ctx.fillStyle = '#fdf7f3'; ctx.fillRect(x - dot / 2, y - dot / 2, dot, dot);
     }
-    const h = project(home, R, cx, tilt);
-    if (h[2] > 0) { ctx.globalAlpha = 1; ctx.fillStyle = '#70d8a7'; ctx.fillRect(h[0] - 3, h[1] - 3, 6, 6); }
+    const h = project(home, L);
+    if (h[2] > 0) { ctx.globalAlpha = L.alpha; ctx.fillStyle = '#70d8a7'; ctx.fillRect(h[0] - 3.5, h[1] - 3.5, 7, 7); }
+    ends = [];
     arcs.forEach((a, i) => {
-      const phase = ((now / 2600) + i * 0.137) % 1;
-      const steps = 28;
-      ctx.lineWidth = 1.4;
+      const phase = ((now / 2600) + i * 0.137) % 1, steps = 30;
       for (let s = 0; s < steps; s++) {
         const f = s / steps, v = slerp(home, a.v, f), lift = 1 + Math.sin(f * Math.PI) * 0.22;
-        const p = project([v[0] * lift, v[1] * lift, v[2] * lift], R, cx, tilt);
+        const p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
         if (p[2] < -0.05) continue;
-        const head = Math.abs(f - phase) < 0.08;
-        ctx.globalAlpha = head ? 0.95 : 0.22; ctx.fillStyle = '#ff4d5e';
-        ctx.fillRect(p[0] - (head ? 1.6 : 0.8), p[1] - (head ? 1.6 : 0.8), head ? 3.2 : 1.6, head ? 3.2 : 1.6);
+        const head = Math.abs(f - phase) < 0.08, sz = head ? dot * 2 : dot;
+        ctx.globalAlpha = L.alpha * (head ? 0.95 : 0.22); ctx.fillStyle = '#ff4d5e'; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
       }
-      const e = project(a.v, R, cx, tilt);
-      if (e[2] > 0) { ctx.globalAlpha = 0.9; ctx.fillStyle = '#ff4d5e'; ctx.fillRect(e[0] - 2.5, e[1] - 2.5, 5, 5); }
+      const e = project(a.v, L);
+      if (e[2] > 0) {
+        const hot = hover === a, sz = hot ? 9 : 5;
+        ctx.globalAlpha = L.alpha; ctx.fillStyle = '#ff4d5e'; ctx.fillRect(e[0] - sz / 2, e[1] - sz / 2, sz, sz);
+        if (hot) { ctx.strokeStyle = '#ff4d5e'; ctx.globalAlpha = 0.6; ctx.strokeRect(e[0] - 9, e[1] - 9, 18, 18); }
+        ends.push([e[0], e[1], a]);
+      }
+      if (phase > 0.97 && prog > 0.3 && now - lastBlip > 1400) { lastBlip = now; C.sound && C.sound.play('blip'); }
     });
+    if (hover) { const e = ends.find(x => x[2] === hover); if (e) { tip.style.left = e[0] + 'px'; tip.style.top = e[1] + 'px'; } else { hover = null; tip.hidden = true; } }
     ctx.globalAlpha = 1;
   };
   requestAnimationFrame(draw);
+
+  /* drag to spin, hover to name a server */
+  c.addEventListener('pointerdown', e => { drag = { x: e.clientX, spin }; vel = 0; c.setPointerCapture(e.pointerId); c.classList.add('dragging'); });
+  c.addEventListener('pointermove', e => {
+    if (drag) { const d = (e.clientX - drag.x) / Math.max(200, W * 0.4); const next = drag.spin + d * Math.PI; vel = next - spin; spin = next; return; }
+    const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    let best = null, bd = 14;
+    for (const [ex, ey, a] of ends) { const d = Math.hypot(ex - x, ey - y); if (d < bd) { bd = d; best = a; } }
+    if (best !== hover) {
+      hover = best; tip.hidden = !best;
+      if (best) { tip.textContent = best.host.replace(/\./g, '[.]'); const sm = document.createElement('small'); sm.textContent = best.country || '?'; tip.appendChild(sm); C.sound && C.sound.play('hover'); }
+    }
+  });
+  const end = () => { drag = null; c.classList.remove('dragging'); };
+  c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+  c.addEventListener('pointerleave', () => { hover = null; tip.hidden = true; });
+
   API.get('/api/threats/live').then(data => {
-    arcs = (data.arcs || []).map(a => ({ host: a.host, v: toVec(a.lat, a.lon) }));
-    const el = $('#count'), target = data.count_today || 0, t0 = performance.now();
+    arcs = (data.arcs || []).map(a => ({ host: a.host, country: a.country, v: toVec(a.lat, a.lon) }));
+    const el = $('#count'), total = data.count_today || 0;
     const label = () => { c.setAttribute('aria-label', t('globe_aria', { n: arcs.length })); };
-    C.on('lang', () => { label(); if (el.textContent !== '—') el.textContent = C.fmtNum(target); });
-    const tick = now => { const p = Math.min(1, (now - t0) / 1600); el.textContent = C.fmtNum(Math.round(target * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); };
-    if (C.reduce) el.textContent = C.fmtNum(target); else requestAnimationFrame(tick);
     label();
+    // the counter runs up the first time it is revealed
+    const counter = el.closest('[data-at]'); let counted = false;
+    const run = () => {
+      if (counted) return; counted = true;
+      if (C.reduce) { el.textContent = C.fmtNum(total); return; }
+      const t0 = performance.now();
+      const tick = now => { const p = Math.min(1, (now - t0) / 1600); el.textContent = C.fmtNum(Math.round(total * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    };
+    new MutationObserver(() => { if (counter.classList.contains('on')) run(); }).observe(counter, { attributes: true, attributeFilter: ['class'] });
+    if (counter.classList.contains('on')) run();
+    C.on('lang', () => { label(); if (counted) el.textContent = C.fmtNum(total); });
+    // the newest servers, defanged so they can't be clicked by accident
+    const ol = $('#globe-feed'), max = innerWidth < 860 ? 4 : 6;
+    arcs.slice(0, max).forEach((a, i) => {
+      const li = document.createElement('li'); li.style.setProperty('--i', i);
+      const b = document.createElement('b'); b.textContent = a.host.replace(/\./g, '[.]');
+      const sp = document.createElement('span'); sp.textContent = a.country || '';
+      li.append(b, sp); ol.appendChild(li);
+    });
+    if (!arcs.length) ol.closest('.globe-feed').remove();
   }).catch(() => { $('#count').textContent = '—'; });
 }
 

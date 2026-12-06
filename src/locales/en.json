@@ -98,6 +98,8 @@
   "globe_count": "phishing sites in today's feed",
   "globe_source": "Source: OpenPhish, live",
   "globe_aria": "Globe showing {n} phishing servers",
+  "globe_feed_title": "Newest phishing servers",
+  "globe_drag": "Drag the globe to spin it.",
   "tools_title": "Seven tools, one watcher",
   "tools_lede": "Every result says which checks ran, what they found and what to do next.",
 

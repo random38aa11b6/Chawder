@@ -145,7 +145,7 @@ def test_ai_explain_falls_back_without_model(client):
 def test_live_threats(client):
     body = client.get("/api/threats/live").get_json()
     assert body["source"] == "OpenPhish" and body["count_today"] == 2
-    assert body["arcs"][0] == {"host": "bad.example", "lat": 50.1, "lon": 8.7}
+    assert body["arcs"][0] == {"host": "bad.example", "lat": 50.1, "lon": 8.7, "country": "Germany"}
 
 
 def test_ip_scan(client):

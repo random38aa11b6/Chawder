@@ -26,18 +26,26 @@
   </div>
 </section>
 
-<section class="section wrap">
-  <div class="globe-wrap">
-    <div>
-      <div class="section-head" style="margin-bottom:22px">
-        <h2 data-i18n="globe_title">Phishing sites, live</h2>
-        <p data-i18n="globe_lede"></p>
-      </div>
-      <div class="counter" id="count">0</div>
-      <p class="counter-label" data-i18n="globe_count">phishing sites in today's feed</p>
-      <p class="source"><i></i><span data-i18n="globe_source">Source: OpenPhish, live</span></p>
-    </div>
+<section class="globe-stage" id="globe-stage" aria-labelledby="globe-h">
+  <div class="globe-sticky">
     <canvas id="globe" aria-label="Globe" role="img"></canvas>
+    <div class="wrap globe-copy">
+      <div class="globe-text">
+        <h2 id="globe-h" data-at="0.08" data-i18n="globe_title">Phishing sites, live</h2>
+        <p class="globe-lede" data-at="0.16" data-i18n="globe_lede"></p>
+        <div data-at="0.3">
+          <div class="counter" id="count">0</div>
+          <p class="counter-label" data-i18n="globe_count">phishing sites in today's feed</p>
+          <p class="source"><i></i><span data-i18n="globe_source">Source: OpenPhish, live</span></p>
+        </div>
+        <div class="globe-feed" data-at="0.52">
+          <h3 data-i18n="globe_feed_title">Newest phishing servers</h3>
+          <ol id="globe-feed"></ol>
+        </div>
+        <p class="globe-hint" data-at="0.7" data-i18n="globe_drag">Drag the globe to spin it.</p>
+      </div>
+    </div>
+    <div class="globe-tip" id="globe-tip" hidden></div>
   </div>
 </section>
 

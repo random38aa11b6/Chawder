@@ -24,7 +24,7 @@ menuBtn.addEventListener('click', e => {
   menuBtn.setAttribute('aria-expanded', String(open)); menuPanel.hidden = !open;
 });
 const burger = $('.burger'), nav = $('#nav');
-const toggleNav = open => { burger.setAttribute('aria-expanded', String(open)); nav.classList.toggle('open', open); };
+const toggleNav = open => { if (open !== nav.classList.contains('open')) tone(open ? 'open' : 'close'); burger.setAttribute('aria-expanded', String(open)); nav.classList.toggle('open', open); };
 burger.addEventListener('click', () => toggleNav(!nav.classList.contains('open')));
 document.addEventListener('click', e => {
   if (!e.target.closest('.menu')) closeMenu();
@@ -68,8 +68,8 @@ function renderLang() {
   });
   pop.setAttribute('aria-activedescendant', 'lang-' + codes[active]);
 }
-function openLang() { active = codes.indexOf(C.lang); renderLang(); pop.hidden = false; pill.setAttribute('aria-expanded', 'true'); pop.focus(); }
-function closeLang() { if (pop.hidden) return; pop.hidden = true; pill.setAttribute('aria-expanded', 'false'); }
+function openLang() { tone('open'); active = codes.indexOf(C.lang); renderLang(); pop.hidden = false; pill.setAttribute('aria-expanded', 'true'); pop.focus(); }
+function closeLang() { if (pop.hidden) return; tone('close'); pop.hidden = true; pill.setAttribute('aria-expanded', 'false'); }
 function choose(code) { closeLang(); pill.focus(); C.setLang(code); }
 pill.addEventListener('click', e => { e.stopPropagation(); pop.hidden ? openLang() : closeLang(); });
 pop.addEventListener('keydown', e => {
@@ -168,6 +168,7 @@ function commands() {
 const fuzzy = (q, s) => { q = q.toLowerCase(); s = s.toLowerCase(); let i = 0; for (const ch of s) if (ch === q[i]) i++; return i === q.length; };
 function palette() {
   if ($('.palette')) return;
+  tone('open');
   const wrap = document.createElement('div');
   wrap.className = 'palette'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
   wrap.innerHTML = '<div class="palette-box"><input type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" autocomplete="off"><ul id="pal-list" role="listbox"></ul></div>';
@@ -186,7 +187,7 @@ function palette() {
     });
     input.setAttribute('aria-activedescendant', shown.length ? 'pal-' + idx : '');
   };
-  const close = () => { wrap.remove(); };
+  const close = () => { tone('close'); wrap.remove(); };
   const run = c => { close(); c.run(); };
   input.addEventListener('input', () => { idx = 0; render(); });
   input.addEventListener('keydown', e => {
@@ -201,28 +202,69 @@ function palette() {
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette(); } });
 C.palette = palette;
 
-/* ---------- sound (off by default; synthesised, no audio files) ---------- */
+/* ---------- sound (on by default; synthesised with Web Audio, no audio files) ----------
+   Browsers only allow audio after the visitor's first click or key press, so the engine is created then. */
 const soundBtn = $('.sound-btn');
-let soundOn = store.get('chawder.sound', false), audio = null;
+let soundOn = store.get('chawder.sound', true), audio = null, master = null, noise = null;
 const renderSound = () => { soundBtn.setAttribute('aria-pressed', String(soundOn)); soundBtn.querySelector('use').setAttribute('href', soundOn ? '#i-sound' : '#i-mute'); };
 renderSound();
-soundBtn.addEventListener('click', () => { soundOn = !soundOn; store.set('chawder.sound', soundOn); renderSound(); if (soundOn) tone('safe'); });
-function tone(kind) {
-  if (!soundOn) return;
-  try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    const now = audio.currentTime;
-    const beep = (f1, f2, start, dur, type = 'sine', vol = 0.06) => {
-      const o = audio.createOscillator(), g = audio.createGain();
-      o.type = type; o.frequency.setValueAtTime(f1, now + start); o.frequency.exponentialRampToValueAtTime(f2, now + start + dur);
-      g.gain.setValueAtTime(0.0001, now + start); g.gain.exponentialRampToValueAtTime(vol, now + start + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
-      o.connect(g).connect(audio.destination); o.start(now + start); o.stop(now + start + dur + 0.05);
-    };
-    if (kind === 'scan') { beep(1400, 1400, 0, 0.04, 'square', 0.03); beep(300, 900, 0.06, 0.7, 'sine', 0.025); }
-    else if (kind === 'danger') { beep(220, 210, 0, 0.28, 'sawtooth', 0.05); beep(170, 160, 0.32, 0.36, 'sawtooth', 0.05); }
-    else if (kind === 'safe') { beep(880, 880, 0, 0.35); beep(1320, 1320, 0.12, 0.45, 'sine', 0.04); }
-  } catch (e) { /* audio blocked */ }
+function engine() {
+  if (audio) { if (audio.state === 'suspended') audio.resume(); return audio; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  audio = new AC();
+  master = audio.createDynamicsCompressor(); master.connect(audio.destination);
+  noise = audio.createBuffer(1, audio.sampleRate * 0.5, audio.sampleRate);
+  const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return audio;
 }
+const unlock = () => { if (soundOn) engine(); };
+addEventListener('pointerdown', unlock, { capture: true }); addEventListener('keydown', unlock, { capture: true });
+const ready = () => soundOn && audio && audio.state === 'running';
+function beep(f1, f2, start, dur, type = 'sine', vol = 0.06) {
+  const now = audio.currentTime, o = audio.createOscillator(), g = audio.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, now + start); o.frequency.exponentialRampToValueAtTime(f2, now + start + dur);
+  g.gain.setValueAtTime(0.0001, now + start); g.gain.exponentialRampToValueAtTime(vol, now + start + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+  o.connect(g).connect(master); o.start(now + start); o.stop(now + start + dur + 0.05);
+}
+function hiss(start, dur, from, to, vol, q = 1, type = 'bandpass') {
+  const now = audio.currentTime, src = audio.createBufferSource(), flt = audio.createBiquadFilter(), g = audio.createGain();
+  src.buffer = noise; src.loop = true; flt.type = type; flt.Q.value = q;
+  flt.frequency.setValueAtTime(from, now + start); flt.frequency.exponentialRampToValueAtTime(to, now + start + dur);
+  g.gain.setValueAtTime(0.0001, now + start); g.gain.exponentialRampToValueAtTime(vol, now + start + Math.min(0.006, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+  src.connect(flt).connect(g).connect(master); src.start(now + start, Math.random() * 0.4); src.stop(now + start + dur + 0.05);
+}
+let lastKey = 0;
+const SOUNDS = {
+  key() { // a short mechanical click: a bright tick plus a soft low thock, slightly different every time
+    const t0 = audio.currentTime; if (t0 - lastKey < 0.028) return; lastKey = t0;
+    const r = 0.85 + Math.random() * 0.3;
+    hiss(0, 0.018, 4200 * r, 2600 * r, 0.09, 3); beep(190 * r, 120 * r, 0.004, 0.045, 'triangle', 0.035);
+  },
+  enter() { hiss(0, 0.03, 3000, 1800, 0.1, 2); beep(150, 90, 0.01, 0.08, 'triangle', 0.05); },
+  hover() { beep(2400, 2300, 0, 0.03, 'sine', 0.012); },
+  click() { hiss(0, 0.02, 2500, 1500, 0.06, 2); beep(620, 480, 0, 0.05, 'triangle', 0.03); },
+  open() { beep(500, 900, 0, 0.09, 'sine', 0.03); },
+  close() { beep(900, 500, 0, 0.09, 'sine', 0.025); },
+  whoosh() { hiss(0, 0.9, 300, 3200, 0.05, 0.8); hiss(0.25, 0.8, 2600, 400, 0.035, 0.8); },
+  blip() { beep(1800 + Math.random() * 900, 1500, 0, 0.07, 'sine', 0.012); },
+  scan() { beep(1400, 1400, 0, 0.04, 'square', 0.03); beep(300, 900, 0.06, 0.7, 'sine', 0.025); },
+  danger() { beep(220, 210, 0, 0.28, 'sawtooth', 0.05); beep(170, 160, 0.32, 0.36, 'sawtooth', 0.05); },
+  safe() { beep(880, 880, 0, 0.35); beep(1320, 1320, 0.12, 0.45, 'sine', 0.04); }
+};
+function tone(kind) {
+  if (!ready() || !SOUNDS[kind]) return;
+  try { SOUNDS[kind](); } catch (e) { /* audio blocked */ }
+}
+C.sound = { play: tone, get on() { return soundOn; } };
+soundBtn.addEventListener('click', () => { soundOn = !soundOn; store.set('chawder.sound', soundOn); renderSound(); if (soundOn) { engine(); setTimeout(() => tone('safe'), 30); } });
+/* soft interface ticks */
+let hoverEl = null;
+document.addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse') return;
+  const hit = e.target.closest && e.target.closest('.btn,.tool-card,.icon-btn,.nav a,.lang-pill');
+  if (hit && hit !== hoverEl) tone('hover'); hoverEl = hit;
+});
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.btn,.icon-btn,.tool-card,.lang-pop li,.nav a')) tone('click'); }, true);
 addEventListener('chawder:mood', e => tone(e.detail));
 
 /* ---------- boot sequence (first visit only, ~1.5 s, any key or click skips) ---------- */
@@ -246,7 +288,7 @@ function boot() {
   addEventListener('keydown', finish, true); addEventListener('pointerdown', finish, true);
   if (C.reduce) { setTimeout(finish, 300); return; }
   let i = 0;
-  const step = () => { if (done) return; if (i < lines.length) { pre.textContent += lines[i++] + '\n'; setTimeout(step, 190); } else setTimeout(finish, 120); };
+  const step = () => { if (done) return; if (i < lines.length) { pre.textContent += lines[i++] + '\n'; tone('enter'); setTimeout(step, 190); } else setTimeout(finish, 120); };
   step();
 }
 C.ready.then(() => {

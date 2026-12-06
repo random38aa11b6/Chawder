@@ -27,7 +27,7 @@ class LiveThreatMap:
             return None
         if not info or info.lat is None or info.lon is None:
             return None
-        return {"host": host, "lat": info.lat, "lon": info.lon}
+        return {"host": host, "lat": info.lat, "lon": info.lon, "country": info.country}
 
     def snapshot(self) -> dict[str, Any]:
         cached = self.cache.get("live", "threats")
