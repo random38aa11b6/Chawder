@@ -1,0 +1,27 @@
+CREATE TABLE IF NOT EXISTS admins (
+  id SERIAL PRIMARY KEY, username TEXT UNIQUE NOT NULL, password_hash TEXT NOT NULL,
+  created_at DOUBLE PRECISION NOT NULL, last_login_at DOUBLE PRECISION);
+CREATE TABLE IF NOT EXISTS sessions (
+  token_hash TEXT PRIMARY KEY, admin_id INTEGER NOT NULL REFERENCES admins(id) ON DELETE CASCADE,
+  expires_at DOUBLE PRECISION NOT NULL, created_at DOUBLE PRECISION NOT NULL);
+CREATE TABLE IF NOT EXISTS login_attempts (
+  id SERIAL PRIMARY KEY, key TEXT NOT NULL, attempted_at DOUBLE PRECISION NOT NULL);
+CREATE INDEX IF NOT EXISTS login_attempts_key ON login_attempts (key, attempted_at);
+CREATE TABLE IF NOT EXISTS people (
+  id SERIAL PRIMARY KEY, name TEXT NOT NULL, created_at DOUBLE PRECISION NOT NULL);
+CREATE TABLE IF NOT EXISTS face_samples (
+  id SERIAL PRIMARY KEY, person_id INTEGER NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+  descriptor JSONB NOT NULL, thumbnail BYTEA, created_at DOUBLE PRECISION NOT NULL);
+CREATE TABLE IF NOT EXISTS scans (
+  id SERIAL PRIMARY KEY, public_id TEXT UNIQUE NOT NULL, kind TEXT NOT NULL, target TEXT,
+  verdict TEXT NOT NULL, summary JSONB NOT NULL, pivots JSONB NOT NULL, created_at DOUBLE PRECISION NOT NULL);
+CREATE INDEX IF NOT EXISTS scans_created ON scans (created_at);
+CREATE TABLE IF NOT EXISTS incidents (
+  id SERIAL PRIMARY KEY, pivot_kind TEXT NOT NULL, pivot_value TEXT NOT NULL, status TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '', updated_at DOUBLE PRECISION NOT NULL, UNIQUE (pivot_kind, pivot_value));
+CREATE TABLE IF NOT EXISTS provider_cache (
+  provider TEXT NOT NULL, key TEXT NOT NULL, value JSONB, expires_at DOUBLE PRECISION NOT NULL,
+  PRIMARY KEY (provider, key));
+CREATE TABLE IF NOT EXISTS ai_usage (
+  id SERIAL PRIMARY KEY, ip_hash TEXT NOT NULL, used_at DOUBLE PRECISION NOT NULL);
+CREATE INDEX IF NOT EXISTS ai_usage_ip ON ai_usage (ip_hash, used_at)
