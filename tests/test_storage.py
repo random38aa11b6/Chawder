@@ -67,3 +67,74 @@ def test_production_requires_database_url():
 def test_preview_uses_tmp_sqlite():
     db = make_database(Settings.from_env({"VERCEL": "1", "VERCEL_ENV": "preview"}), connect=False)
     assert isinstance(db, SqliteDatabase) and db.path.replace("\\", "/").endswith("/tmp/chawder.sqlite3")
+
+
+class _FakePgCursor:
+    def __init__(self, rows):
+        self.description = [("id",)] if rows is not None else None
+        self._rows = rows or []
+
+    def fetchall(self):
+        return self._rows
+
+
+class _FakePgConnection:
+    def __init__(self, log, fail_next=False):
+        self.log, self.fail_next, self.closed = log, fail_next, False
+
+    def execute(self, sql, params=()):
+        if self.fail_next:
+            self.fail_next = False
+            raise ConnectionError("server closed the connection")
+        self.log.append(sql)
+        return _FakePgCursor([{"id": 1}] if sql.startswith("SELECT") else None)
+
+    def close(self):
+        self.closed = True
+
+
+def _pg(first_fails=False):
+    from chawder_app.storage.database import PostgresDatabase
+    opened, log = [], []
+
+    def connect():
+        conn = _FakePgConnection(log, fail_next=first_fails and not opened)
+        opened.append(conn)
+        return conn
+    return PostgresDatabase("postgres://unused", connect=connect, reconnect_errors=(ConnectionError,)), opened, log
+
+
+def test_postgres_reuses_one_connection():
+    db, opened, _ = _pg()
+    for _ in range(5):
+        db.execute("UPDATE t SET x = %s", (1,))
+        assert db.query("SELECT id FROM t") == [{"id": 1}]
+    assert len(opened) == 1
+
+
+def test_postgres_reconnects_once_after_a_dropped_connection():
+    db, opened, log = _pg(first_fails=True)
+    assert db.query("SELECT id FROM t") == [{"id": 1}]
+    assert len(opened) == 2 and opened[0].closed and log == ["SELECT id FROM t"]
+
+
+def test_postgres_migrate_is_one_round_trip():
+    db, opened, log = _pg()
+    db.migrate()
+    assert len(opened) == 1 and len(log) == 1 and "CREATE TABLE" in log[0]
+
+
+@pytest.mark.skipif(not __import__("os").environ.get("CHAWDER_TEST_POSTGRES_URL"),
+                    reason="set CHAWDER_TEST_POSTGRES_URL to run against a real Postgres")
+def test_real_postgres_round_trip():
+    import os
+    from chawder_app.storage.database import PostgresDatabase
+    pg = PostgresDatabase(os.environ["CHAWDER_TEST_POSTGRES_URL"])
+    pg.migrate()
+    pg.migrate()  # safe on every cold start
+    scans = ScanRepository(pg)
+    stored = scans.get_public(scans.save(result()))
+    assert stored["verdict"] == "suspicious" and stored["pivots"] == {"host": ["evil.com"]}
+    cache = CacheRepository(pg)
+    cache.put("t", "k", {"a": [1, "x"]}, 60)
+    assert cache.get("t", "k") == {"a": [1, "x"]}

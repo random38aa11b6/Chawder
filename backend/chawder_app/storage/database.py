@@ -5,7 +5,7 @@ import json
 import sqlite3
 import threading
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -90,27 +90,60 @@ class SqliteDatabase(Database):
 
 
 class PostgresDatabase(Database):
-    """One short-lived connection per call: the right model for serverless functions."""
+    """Keeps one connection per warm function instance and reopens it if the server dropped it.
+
+    Opening a new TLS connection for every query was slow and could exhaust a hosted
+    database's connection limit, so calls share one connection behind a lock.
+    """
 
     schema_file = "schema_postgres.sql"
     name = "postgres"
 
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str, connect: Callable[[], Any] | None = None,
+                 reconnect_errors: tuple[type[BaseException], ...] | None = None) -> None:
         self.url = url
+        self._connect = connect or self._psycopg_connect
+        self._reconnect_errors = reconnect_errors
+        self._conn: Any = None
+        self._lock = threading.Lock()
 
-    def _connect(self):
+    def _psycopg_connect(self):
         import psycopg
         from psycopg.rows import dict_row
         return psycopg.connect(self.url, autocommit=True, row_factory=dict_row, connect_timeout=8)
 
+    def _retryable(self) -> tuple[type[BaseException], ...]:
+        if self._reconnect_errors is None:
+            import psycopg
+            self._reconnect_errors = (psycopg.OperationalError, psycopg.InterfaceError)
+        return self._reconnect_errors
+
+    def _run(self, sql: str, params: Sequence[Any]):
+        with self._lock:
+            for attempt in (1, 2):
+                if self._conn is None:
+                    self._conn = self._connect()
+                try:
+                    cursor = self._conn.execute(sql, tuple(params))
+                    return [self._decode(dict(r)) for r in cursor.fetchall()] if cursor.description else []
+                except self._retryable():
+                    try:
+                        self._conn.close()
+                    finally:
+                        self._conn = None
+                    if attempt == 2:
+                        raise
+        return []
+
     def execute(self, sql: str, params: Sequence[Any] = ()) -> None:
-        with self._connect() as conn:
-            conn.execute(sql, tuple(params))
+        self._run(sql, params)
 
     def query(self, sql: str, params: Sequence[Any] = ()) -> list[dict[str, Any]]:
-        with self._connect() as conn:
-            cursor = conn.execute(sql, tuple(params))
-            return [self._decode(dict(r)) for r in cursor.fetchall()] if cursor.description else []
+        return self._run(sql, params)
+
+    def migrate(self) -> None:
+        # every statement is CREATE ... IF NOT EXISTS, so one round trip on each cold start is enough
+        self.execute((_SCHEMAS / self.schema_file).read_text(encoding="utf-8"))
 
     def json(self, value: Any) -> Any:
         from psycopg.types.json import Jsonb
