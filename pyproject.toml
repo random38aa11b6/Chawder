@@ -1,0 +1,10 @@
+[project]
+name = "chawder"
+version = "3.0.0"
+description = "Chawder security toolkit: Python OOP back end"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+testpaths = ["tests"]
+addopts = "-q"
