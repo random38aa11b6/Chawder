@@ -91,7 +91,7 @@ class PixelEye {
     ctx.stroke();
     const word = C.t('eye_' + m);
     if (word && word !== 'eye_' + m) {
-      ctx.globalAlpha = 0.9; ctx.font = '700 15px Doto, Consolas, monospace'; ctx.textAlign = 'center';
+      ctx.globalAlpha = 0.9; ctx.font = C.RTL.has(C.lang) ? '600 15px Vazirmatn, Tahoma, sans-serif' : '700 15px Doto, Consolas, monospace'; // Doto has no Arabic letters; a monospace fallback draws them unjoined ctx.textAlign = 'center';
       ctx.fillStyle = rgb(danger ? RED : m === 'idle' || m === 'focus' ? INK : MINT); ctx.fillText(word, cx, cy + by + 34);
     }
     ctx.globalAlpha = 1;

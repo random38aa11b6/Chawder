@@ -119,7 +119,9 @@ const params = new URLSearchParams(location.search);
 
 window.Chawder = window.Chawder || {};
 Object.assign(window.Chawder, { $, $$, esc, t, has, store, session, on, emit, mood, setLang, LANGS, RTL, toast, copy, saveBlob,
-  remember, openCamera, fmtDate, fmtNum, fmtBytes, ago, reduce, params, get lang() { return lang; } });
+  remember, openCamera, fmtDate, fmtNum, fmtBytes, ago, reduce, params });
+/* Object.assign would copy a getter's value once, so the live language is defined separately. */
+Object.defineProperty(window.Chawder, 'lang', { get: () => lang, enumerable: true });
 
 const saved = store.get('chawder.lang', null);
 const nav = (navigator.language || 'en').toLowerCase();

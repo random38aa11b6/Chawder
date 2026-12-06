@@ -31,13 +31,17 @@ async function knows() {
   const me = await API.get('/api/whoami').catch(() => ({}));
   const b = browserFacts();
   const yes = v => v == null ? '?' : t(v ? 'yes' : 'no');
-  const rows = [
+  /* built on demand so the words follow the chosen language */
+  const rowsNow = () => [
     ['knows_ip', me.ip || t('knows_hidden')], ['knows_place', [me.city, me.country].filter(Boolean).join(', ') || '?'],
     ['knows_isp', [me.isp, me.asn].filter(Boolean).join(' · ') || '?'], ['knows_vpn', yes(me.proxy), me.proxy], ['knows_hosting', yes(me.hosting)],
     ['knows_browser', b.browser], ['knows_os', b.os], ['knows_screen', b.screen], ['knows_tz', b.tz], ['knows_langs', b.langs],
     ['knows_cores', b.cores], ['knows_memory', b.memory], ['knows_gpu', b.gpu], ['knows_touch', yes(b.touch)]
   ].filter(r => r[1] != null && r[1] !== '');
-  const start = () => {
+  let run = 0, started = false;
+  const start = instant => {
+    const gen = ++run, rows = rowsNow();
+    started = true;
     pre.textContent = '';
     const cursor = document.createElement('span'); cursor.className = 'cursor';
     const line = (k, v, warn) => {
@@ -52,20 +56,22 @@ async function knows() {
       const a = document.createElement('a'); a.href = '/ip'; a.textContent = t('knows_link'); end.appendChild(a);
       pre.appendChild(end);
     };
-    if (C.reduce) { rows.forEach(r => pre.appendChild(line(...r))); finish(); return; }
+    if (C.reduce || instant) { rows.forEach(r => pre.appendChild(line(...r))); finish(); return; }
     let i = 0;
     const next = () => {
+      if (gen !== run) return; // the language changed mid-typing: the instant redraw has taken over
       if (i >= rows.length) return finish();
       const [k, v, w] = rows[i++], row = line(k, '', w), val = row.lastChild, text = String(v);
       pre.appendChild(row); row.appendChild(cursor);
       let j = 0;
-      const type = () => { val.textContent = text.slice(0, ++j); if (j < text.length) setTimeout(type, 14); else setTimeout(next, 90); };
+      const type = () => { if (gen !== run) return; val.textContent = text.slice(0, ++j); if (j < text.length) setTimeout(type, 14); else setTimeout(next, 90); };
       type();
     };
     next();
   };
   const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); start(); } }, { threshold: 0.35 });
   io.observe(pre);
+  C.on('lang', () => { if (started) start(true); });
   return me;
 }
 
@@ -122,9 +128,11 @@ function globe(origin) {
   API.get('/api/threats/live').then(data => {
     arcs = (data.arcs || []).map(a => ({ host: a.host, v: toVec(a.lat, a.lon) }));
     const el = $('#count'), target = data.count_today || 0, t0 = performance.now();
+    const label = () => { c.setAttribute('aria-label', t('globe_aria', { n: arcs.length })); };
+    C.on('lang', () => { label(); if (el.textContent !== '—') el.textContent = C.fmtNum(target); });
     const tick = now => { const p = Math.min(1, (now - t0) / 1600); el.textContent = C.fmtNum(Math.round(target * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); };
     if (C.reduce) el.textContent = C.fmtNum(target); else requestAnimationFrame(tick);
-    c.setAttribute('aria-label', t('globe_aria', { n: arcs.length }));
+    label();
   }).catch(() => { $('#count').textContent = '—'; });
 }
 
