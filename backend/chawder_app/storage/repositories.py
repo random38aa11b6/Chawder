@@ -172,3 +172,52 @@ class LoginAttemptRepository:
 
     def clear(self, key: str) -> None:
         self.db.execute("DELETE FROM login_attempts WHERE key = %s", (key,))
+
+
+# ---------------------------------------------------------------- face roster
+import base64 as _b64  # noqa: E402
+
+
+class FaceRepository:
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    def add_person(self, name: str) -> int:
+        return self.db.insert("INSERT INTO people (name, created_at) VALUES (%s, %s) RETURNING id",
+                              (name, time.time()))
+
+    def rename(self, person_id: int, name: str) -> None:
+        self.db.execute("UPDATE people SET name = %s WHERE id = %s", (name, person_id))
+
+    def exists(self, person_id: int) -> bool:
+        return self.db.query_one("SELECT id FROM people WHERE id = %s", (person_id,)) is not None
+
+    def delete_person(self, person_id: int) -> None:
+        self.db.execute("DELETE FROM face_samples WHERE person_id = %s", (person_id,))
+        self.db.execute("DELETE FROM people WHERE id = %s", (person_id,))
+
+    def add_sample(self, person_id: int, descriptor: list[float], thumbnail: bytes) -> int:
+        return self.db.insert("INSERT INTO face_samples (person_id, descriptor, thumbnail, created_at) "
+                              "VALUES (%s, %s, %s, %s) RETURNING id",
+                              (person_id, self.db.json(descriptor), thumbnail, time.time()))
+
+    def delete_sample(self, sample_id: int) -> None:
+        self.db.execute("DELETE FROM face_samples WHERE id = %s", (sample_id,))
+
+    def people(self) -> list[dict[str, Any]]:
+        rows = self.db.query("SELECT p.id, p.name, p.created_at, COUNT(s.id) AS samples, MIN(s.id) AS first_sample "
+                             "FROM people p LEFT JOIN face_samples s ON s.person_id = p.id "
+                             "GROUP BY p.id, p.name, p.created_at ORDER BY p.name")
+        out = []
+        for row in rows:
+            thumb = None
+            if row["first_sample"]:
+                t = self.db.query_one("SELECT thumbnail FROM face_samples WHERE id = %s", (row["first_sample"],))
+                thumb = _b64.b64encode(t["thumbnail"]).decode("ascii") if t and t["thumbnail"] else None
+            out.append({"id": row["id"], "name": row["name"], "samples": int(row["samples"]),
+                        "created_at": row["created_at"], "thumbnail_b64": thumb})
+        return out
+
+    def roster(self) -> list[tuple[int, str, list[float]]]:
+        rows = self.db.query("SELECT p.id, p.name, s.descriptor FROM face_samples s JOIN people p ON p.id = s.person_id")
+        return [(r["id"], r["name"], r["descriptor"]) for r in rows]
