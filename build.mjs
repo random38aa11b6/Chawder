@@ -11,7 +11,7 @@ const savedData = keepData ? Object.fromEntries(fs.readdirSync(out('data')).map(
 
 fs.rmSync(out(''), { recursive: true, force: true });
 fs.mkdirSync(out('data'), { recursive: true });
-for (const dir of ['css', 'js', 'locales', 'assets', 'people']) fs.cpSync(src(dir), out(dir), { recursive: true });
+for (const dir of ['css', 'js', 'locales', 'assets']) fs.cpSync(src(dir), out(dir), { recursive: true });
 
 // pages
 const layout = fs.readFileSync(src('layout.html'), 'utf8');
@@ -36,9 +36,7 @@ const nm = p => path.join(root, 'node_modules', p);
 fs.mkdirSync(out('vendor'), { recursive: true });
 fs.mkdirSync(out('models'), { recursive: true });
 for (const [from, to] of [
-  ['@vladmandic/face-api/dist/face-api.js', 'face-api.js'], ['gsap/dist/gsap.min.js', 'gsap.min.js'],
-  ['gsap/dist/ScrollTrigger.min.js', 'ScrollTrigger.min.js'], ['lenis/dist/lenis.min.js', 'lenis.min.js'],
-  ['jsqr/dist/jsQR.js', 'jsQR.js'], ['qrcode-generator/qrcode.js', 'qrcode.js']
+  ['@vladmandic/face-api/dist/face-api.js', 'face-api.js'], ['jsqr/dist/jsQR.js', 'jsQR.js']
 ]) fs.copyFileSync(nm(from), out('vendor/' + to));
 for (const f of fs.readdirSync(nm('@vladmandic/face-api/model')))
   if (/^(tiny_face_detector|face_landmark_68|face_recognition|ssd_mobilenetv1)_model/.test(f)) fs.copyFileSync(nm('@vladmandic/face-api/model/' + f), out('models/' + f));

@@ -1,145 +1,193 @@
-/* Chawder motion: smooth scrolling, headline reveal, scroll reveals, report choreography and the home-page eye. */
+/* Chawder motion: the dot-matrix eye (home and header), decrypting headings, magnetic buttons, hero particles.
+   Everything pauses off-screen and when the tab is hidden; reduced motion gets stills and fades. */
 (function () {
 'use strict';
 const C = window.Chawder, { $, $$ } = C;
-const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const G = window.gsap, ST = window.ScrollTrigger;
-if (G && ST) G.registerPlugin(ST);
 const rtl = () => document.documentElement.dir === 'rtl';
+const INK = [253, 247, 243], MINT = [112, 216, 167], RED = [255, 77, 94], AMBER = [255, 181, 71];
+const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+let tabVisible = !document.hidden;
+document.addEventListener('visibilitychange', () => { tabVisible = !document.hidden; });
 
-/* ---------- smooth scroll ---------- */
-if (!reduce && window.Lenis && !matchMedia('(pointer: coarse)').matches) {
-  const lenis = new Lenis({ lerp: 0.12, smoothWheel: true });
-  if (G && ST) { lenis.on('scroll', ST.update); G.ticker.add(time => lenis.raf(time * 1000)); G.ticker.lagSmoothing(0); }
-  else { const raf = time => { lenis.raf(time); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
-  // Scrollable panes inside the page keep their own scrolling.
-  $$('textarea, .sheet-in, details.more pre').forEach(el => el.setAttribute('data-lenis-prevent', ''));
-  C.lenis = lenis;
-}
-
-/* ---------- header shadow ---------- */
-const top = $('.top');
-const onScroll = () => top.classList.toggle('solid', scrollY > 8);
-addEventListener('scroll', onScroll, { passive: true }); onScroll();
-
-/* ---------- headline split ---------- */
-function split() {
-  const h = $('h1.split'); if (!h) return;
-  const text = h.textContent.trim();
-  h.setAttribute('aria-label', text);
-  h.innerHTML = text.split(/\s+/).map(w => `<span class="w" aria-hidden="true"><span>${C.esc(w)}</span></span>`).join(' ');
-}
-
-/* ---------- page intro ---------- */
-const eye = { open: reduce ? 1 : 0, blink: 1, px: 0, py: 0, mx: null, my: null, pupil: 1, hot: false };
-let introDone = false;
-C.ready.then(() => {
-  split();
-  if (!G || reduce) { introDone = true; return; }
-  const tl = G.timeline({ defaults: { ease: 'expo.out' }, onComplete: () => { introDone = true; } });
-  if ($('h1.split')) {
-    tl.from('h1.split .w>span', { yPercent: 110, duration: 1.1, stagger: 0.05 })
-      .from('.hero .eyebrow', { y: 14, opacity: 0, duration: 0.9 }, 0.05)
-      .from('.hero .lede', { y: 20, opacity: 0, duration: 1 }, 0.25)
-      .from('.hero-scan', { y: 24, opacity: 0, duration: 1 }, 0.35)
-      .from('.hero-hint', { opacity: 0, duration: 1 }, 0.55)
-      .to(eye, { open: 1, duration: 1.4, ease: 'elastic.out(1,.6)' }, 0.1);
-  } else if ($('.tool-head')) {
-    tl.from('.tool-head .th-row > *', { y: 18, opacity: 0, duration: 0.9, stagger: 0.06 })
-      .from('.workspace > *, .face-ws > *, .cases-ws > *, .band.tight, .prose > section', { y: 26, opacity: 0, duration: 1, stagger: 0.07 }, 0.12);
+/* ---------- the eye ---------- */
+class PixelEye {
+  constructor(canvas, opts = {}) {
+    this.c = canvas; this.ctx = canvas.getContext('2d');
+    this.mini = !!opts.mini; this.layout = opts.layout || (() => null);
+    this.state = { open: C.reduce ? 1 : 0, blink: 1, px: 0, py: 0, mx: null, my: null, pupil: 1, mood: 'idle', t0: 0, shake: 0, flash: 0 };
+    this.visible = true; this.nextBlink = performance.now() + 1800; this.blinkAt = -1;
+    this.resize(); new ResizeObserver(() => this.resize()).observe(canvas);
+    new IntersectionObserver(es => { this.visible = es[0].isIntersecting; }).observe(canvas);
+    addEventListener('chawder:mood', e => this.setMood(e.detail));
+    requestAnimationFrame(t => this.frame(t));
   }
-});
-C.on('lang', () => { if (introDone || !G) split(); });
-
-/* ---------- scroll reveals ---------- */
-if (G && ST && !reduce) {
-  C.ready.then(() => {
-    ST.batch('.reveal, .tool-card, .recent', {
-      start: 'top 90%', once: true,
-      onEnter: els => G.fromTo(els, { y: 40, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: 'expo.out', stagger: 0.07, overwrite: true })
-    });
-    if ($('#eye')) G.to('#eye', { yPercent: 14, opacity: 0.3, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
-    if ($('.demo-report')) G.fromTo('.demo-report .dr-list li', { x: () => rtl() ? 24 : -24, opacity: 0 }, { x: 0, opacity: 1, stagger: 0.12, duration: 0.8, ease: 'expo.out', scrollTrigger: { trigger: '.demo-report', start: 'top 80%' } });
-  });
-}
-
-/* ---------- pointer glow on cards ---------- */
-document.addEventListener('pointermove', e => {
-  const card = e.target.closest && e.target.closest('.tool-card'); if (!card) return;
-  const r = card.getBoundingClientRect();
-  card.style.setProperty('--mx', (e.clientX - r.left) + 'px'); card.style.setProperty('--my', (e.clientY - r.top) + 'px');
-}, { passive: true });
-
-/* ---------- report choreography ---------- */
-C.on('report', art => {
-  if (!G || reduce || !art) return;
-  const ring = art.querySelector('.ring'), b = ring && ring.querySelector('b');
-  if (ring) {
-    const target = +getComputedStyle(ring).getPropertyValue('--v') || 0, o = { v: 0 };
-    G.to(o, { v: target, duration: 1.1, ease: 'power3.out', onUpdate: () => { ring.style.setProperty('--v', o.v.toFixed(1)); if (b) b.textContent = Math.round(o.v); } });
+  resize() {
+    this.dpr = Math.min(2, devicePixelRatio || 1);
+    this.W = this.c.clientWidth; this.H = this.c.clientHeight;
+    this.c.width = Math.max(1, this.W * this.dpr); this.c.height = Math.max(1, this.H * this.dpr);
+    if (C.reduce) this.draw(performance.now());
   }
-  G.fromTo(art.querySelector('.badge'), { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, ease: 'back.out(2)' });
-  G.fromTo(art.querySelectorAll('.rep-sum, .rep-preview, .rep-sec h3, details.more, .rep-foot'), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'expo.out', stagger: 0.05, delay: 0.1 });
-  G.fromTo(art.querySelectorAll('.sig li, .rep-sec .rec'), { x: rtl() ? 20 : -20, opacity: 0 }, { x: 0, opacity: 1, duration: 0.55, ease: 'expo.out', stagger: 0.04, delay: 0.2 });
-});
-
-/* ---------- the eye (home page) ---------- */
-(function eyeCanvas() {
-  const c = $('#eye'); if (!c) return;
-  const ctx = c.getContext('2d');
-  let W = 0, H = 0, dpr = 1, ink = '#f4efe6', mint = '#5ad19a', visible = true;
-  const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
-  document.body.appendChild(probe);
-  const resolve = v => { probe.style.color = 'var(' + v + ')'; return getComputedStyle(probe).color; };
-  const colors = () => { ink = resolve('--ink'); mint = resolve('--mint'); };
-  const size = () => { dpr = Math.min(1.5, devicePixelRatio || 1); W = c.clientWidth; H = c.clientHeight; c.width = W * dpr; c.height = H * dpr; colors(); };
-  new ResizeObserver(size).observe(c);
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', colors);
-  new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(c);
-  addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); eye.mx = e.clientX - r.left; eye.my = e.clientY - r.top; }, { passive: true });
-  document.addEventListener('pointerover', e => { eye.hot = !!(e.target.closest && e.target.closest('.btn,.hero-scan input')); });
-  document.addEventListener('focusin', e => { if (e.target.closest('.hero-scan')) eye.hot = true; });
-  let nextBlink = performance.now() + 2500;
-  const draw = now => {
-    requestAnimationFrame(draw);
-    if (!visible || !W) return;
-    const narrow = W < 760;
-    const cx = narrow ? W * 0.5 : W * (rtl() ? 0.25 : 0.75), cy = narrow ? 40 + W * 0.2 : H * 0.45;
-    const hw = narrow ? W * 0.36 : Math.min(W * 0.24, 440), hh0 = hw * 0.48;
-    if (!reduce && now > nextBlink) { if (G) G.to(eye, { blink: 0.04, duration: 0.11, yoyo: true, repeat: 1, ease: 'power2.in' }); nextBlink = now + 2600 + Math.random() * 4200; }
-    const hh = hh0 * eye.open * eye.blink;
-    const tx = eye.mx == null ? Math.sin(now / 1700) * hw * 0.25 : Math.max(-1, Math.min(1, (eye.mx - cx) / (W * 0.5))) * hw * 0.42;
-    const ty = eye.my == null ? Math.cos(now / 2300) * hh0 * 0.15 : Math.max(-1, Math.min(1, (eye.my - cy) / (H * 0.6))) * hh0 * 0.3;
-    eye.px += (tx - eye.px) * 0.08; eye.py += (ty - eye.py) * 0.08;
-    eye.pupil += ((eye.hot ? 1.4 : 1) - eye.pupil) * 0.1;
-    const ix = cx + eye.px, iy = cy + eye.py, irisR = hh0 * 0.78, pupilR = irisR * 0.38 * eye.pupil;
+  setMood(m) {
+    const s = this.state;
+    if (!['idle', 'focus', 'scan', 'danger', 'safe'].includes(m)) return;
+    s.mood = m; s.t0 = performance.now();
+    if (m === 'danger') { s.shake = 1; s.flash = 1; }
+    if (m === 'safe') s.flash = 1;
+    if (C.reduce) this.draw(performance.now());
+  }
+  frame(now) {
+    requestAnimationFrame(t => this.frame(t));
+    if (C.reduce || !this.visible || !tabVisible || !this.W) return;
+    this.draw(now);
+  }
+  draw(now) {
+    const { ctx, W, H, dpr, state: s } = this;
+    const m = s.mood, danger = m === 'danger', acc = danger ? RED : m === 'scan' || m === 'safe' ? MINT : MINT;
+    s.open += (1 - s.open) * 0.05;
+    if (now > this.nextBlink && m !== 'danger') { this.blinkAt = now; this.nextBlink = now + 2600 + Math.random() * 4200; }
+    const bt = (now - this.blinkAt) / 220; s.blink = bt >= 0 && bt < 1 ? 1 - Math.sin(bt * Math.PI) * 0.96 : 1;
+    const L = this.layout(W, H) || { cx: W / 2, cy: H / 2, hw: Math.min(W * 0.34, 440) };
+    const cx = L.cx + (s.shake > 0.01 ? (Math.random() - 0.5) * (this.mini ? 3 : 16) * s.shake : 0), cy = L.cy, hw = L.hw;
+    s.shake *= 0.92; s.flash *= 0.97;
+    const hh0 = hw * 0.48 * (danger ? 0.62 : 1), hh = hh0 * s.open * s.blink;
+    const tx = s.mx == null ? Math.sin(now / 1700) * hw * 0.25 : Math.max(-1, Math.min(1, (s.mx - cx) / (W * 0.5))) * hw * 0.42;
+    const ty = s.my == null ? Math.cos(now / 2300) * hh0 * 0.15 : Math.max(-1, Math.min(1, (s.my - cy) / (H * 0.6))) * hh0 * 0.3;
+    s.px += (tx - s.px) * 0.08; s.py += (ty - s.py) * 0.08;
+    const target = m === 'focus' ? 1.4 : danger ? 0.55 : m === 'scan' ? 1.1 + 0.25 * Math.sin(now / 140) : m === 'safe' ? 1.15 : 1;
+    s.pupil += (target - s.pupil) * 0.1;
+    const ix = cx + s.px, iy = cy + s.py, irisR = hh0 * 0.78, pupilR = irisR * 0.38 * s.pupil;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    const gap = narrow ? 12 : 14, tt = now / 1000;
-    for (let y = gap / 2; y < H; y += gap) for (let x = gap / 2; x < W; x += gap) {
+    const gap = this.mini ? 3 : W < 760 ? 12 : 14, tt = now / 1000;
+    const sweep = m === 'scan' ? ((now - s.t0) / 1400) % 1 : -1;
+    const ring = (m === 'safe' || danger) ? ((now - s.t0) / 1000) * W * 0.6 : -1;
+    const x0 = this.mini ? cx - hw - gap : gap / 2, x1 = this.mini ? cx + hw + gap : W;
+    for (let y = gap / 2; y < H; y += gap) for (let x = x0; x < x1; x += gap) {
       const dx = x - cx, lim = hh * Math.max(0, 1 - (dx / hw) ** 2);
       const inside = Math.abs(dx) < hw && Math.abs(y - cy) < lim;
-      const edge = Math.abs(dx) < hw && Math.abs(Math.abs(y - cy) - lim) < gap * 0.7 && eye.open > 0.05;
-      let s, col, a;
+      const edge = Math.abs(dx) < hw && Math.abs(Math.abs(y - cy) - lim) < gap * 0.7 && s.open > 0.05;
+      let sz, col, a;
       if (inside) {
         const di = Math.hypot(x - ix, y - iy);
         if (di < pupilR) continue;
-        if (di < irisR) { const spoke = 0.5 + 0.5 * Math.sin(Math.atan2(y - iy, x - ix) * 14 + tt * 0.8 + di * 0.05); s = 2 + spoke * 2.4; col = mint; a = 0.5 + spoke * 0.45; }
-        else { s = 2 + Math.sin(x * 0.05 + y * 0.04 + tt * 1.5) * 0.5; col = ink; a = 0.36; }
-      } else if (edge) { s = 3.2; col = mint; a = 0.9; }
+        if (di < irisR) { const spoke = 0.5 + 0.5 * Math.sin(Math.atan2(y - iy, x - ix) * 14 + tt * (m === 'scan' ? 4 : 0.8) + di * 0.05); sz = (this.mini ? 1.2 : 2) + spoke * (this.mini ? 1.2 : 2.4); col = acc; a = 0.5 + spoke * 0.45; }
+        else { sz = (this.mini ? 1.3 : 2 + Math.sin(x * 0.05 + y * 0.04 + tt * 1.5) * 0.5); col = danger ? [255, 150, 160] : INK; a = 0.4; }
+      } else if (edge) { sz = this.mini ? 2 : 3.2; col = acc; a = 0.9; }
+      else if (this.mini) continue;
       else {
-        const dm = eye.mx == null ? 1e9 : Math.hypot(x - eye.mx, y - eye.my), glow = Math.max(0, 1 - dm / 170);
-        s = 1.3 + glow * 2; col = glow > 0.05 ? mint : ink; a = 0.06 + glow * 0.42;
+        const dm = s.mx == null ? 1e9 : Math.hypot(x - s.mx, y - s.my), glow = Math.max(0, 1 - dm / 170);
+        sz = 1.3 + glow * 2; col = glow > 0.05 ? acc : INK; a = 0.06 + glow * 0.42 + (danger ? 0.06 * s.flash : 0);
       }
-      ctx.globalAlpha = a; ctx.fillStyle = col; ctx.fillRect(x - s / 2, y - s / 2, s, s);
+      if (sweep >= 0) { const bx = cx - hw * 1.3 + sweep * hw * 2.6, d = Math.abs(x - bx), band = this.mini ? 6 : 26; if (d < band && Math.abs(y - cy) < hh0 * 1.3) { const k = 1 - d / band; sz = Math.max(sz, (this.mini ? 1.5 : 2) + k * (this.mini ? 1.2 : 2.6)); col = MINT; a = Math.max(a, 0.25 + k * 0.7); } }
+      if (ring > 0 && !this.mini) { const d = Math.abs(Math.hypot(x - cx, y - cy) - ring); if (d < 20) { const k = (1 - d / 20) * Math.max(0, 1 - ring / (W * 0.6)); sz = Math.max(sz, 1.5 + k * 3); col = danger ? RED : MINT; a = Math.max(a, k * 0.9); } }
+      ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = rgb(col); ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
     }
-    ctx.globalAlpha = eye.open * eye.blink * 0.9; ctx.fillStyle = ink;
-    ctx.beginPath(); ctx.arc(ix - pupilR * 0.45, iy - pupilR * 0.5, Math.max(2, pupilR * 0.22), 0, 7); ctx.fill();
-    ctx.globalAlpha = 0.8; ctx.strokeStyle = mint; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    const bx = hw * 1.12, by = hh0 * 1.25, L = hw * 0.12 * (0.6 + 0.4 * eye.open);
+    ctx.globalAlpha = s.open * s.blink * 0.9; ctx.fillStyle = rgb(INK);
+    ctx.beginPath(); ctx.arc(ix - pupilR * 0.45, iy - pupilR * 0.5, Math.max(this.mini ? 0.8 : 2, pupilR * 0.22), 0, 7); ctx.fill();
+    if (this.mini) { ctx.globalAlpha = 1; return; }
+    ctx.globalAlpha = 0.8; ctx.strokeStyle = rgb(acc); ctx.lineWidth = 2; ctx.lineCap = 'round';
+    const bx = hw * 1.12, by = hw * 0.48 * 1.25, BL = hw * 0.12 * (0.6 + 0.4 * s.open) * (m === 'scan' ? 1 + 0.2 * Math.sin(now / 120) : 1);
     ctx.beginPath();
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { const x0 = cx + sx * bx, y0 = cy + sy * by; ctx.moveTo(x0 - sx * L, y0); ctx.lineTo(x0, y0); ctx.lineTo(x0, y0 - sy * L); });
-    ctx.stroke(); ctx.globalAlpha = 1;
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { const ox = cx + sx * bx, oy = cy + sy * by; ctx.moveTo(ox - sx * BL, oy); ctx.lineTo(ox, oy); ctx.lineTo(ox, oy - sy * BL); });
+    ctx.stroke();
+    const word = C.t('eye_' + m);
+    if (word && word !== 'eye_' + m) {
+      ctx.globalAlpha = 0.9; ctx.font = '700 15px Doto, Consolas, monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = rgb(danger ? RED : m === 'idle' || m === 'focus' ? INK : MINT); ctx.fillText(word, cx, cy + by + 34);
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+C.PixelEye = PixelEye;
+
+const big = $('#eye');
+if (big) {
+  const eye = new PixelEye(big, {
+    layout: (W, H) => {
+      const narrow = W < 1000;
+      return { cx: narrow ? W * 0.5 : W * (rtl() ? 0.27 : 0.73), cy: narrow ? 30 + Math.min(W * 0.22, 190) : H * 0.46, hw: narrow ? Math.min(W * 0.34, 300) : Math.min(W * 0.22, 420) };
+    }
+  });
+  addEventListener('pointermove', e => { const r = big.getBoundingClientRect(); eye.state.mx = e.clientX - r.left; eye.state.my = e.clientY - r.top; }, { passive: true });
+  document.addEventListener('pointerover', e => { const hot = !!(e.target.closest && e.target.closest('.btn,.quick')); if (hot && eye.state.mood === 'idle') eye.state.mood = 'focus'; else if (!hot && eye.state.mood === 'focus') eye.state.mood = 'idle'; });
+  C.bigEye = eye;
+}
+const mini = $('.mini-eye');
+if (mini) {
+  const e = new PixelEye(mini, { mini: true, layout: (W, H) => ({ cx: W / 2, cy: H / 2, hw: W * 0.42 }) });
+  addEventListener('pointermove', ev => { const r = mini.getBoundingClientRect(); e.state.mx = ev.clientX - r.left; e.state.my = ev.clientY - r.top; }, { passive: true });
+}
+/* Moods fade back to idle a few seconds after a verdict. */
+let moodTimer = 0;
+addEventListener('chawder:mood', e => {
+  clearTimeout(moodTimer);
+  if (e.detail === 'danger' || e.detail === 'safe') moodTimer = setTimeout(() => C.mood('idle'), 6000);
+});
+
+/* ---------- decrypting headings ---------- */
+const GLYPHS = '01#%&*+<>/\\=?$@ABCDEFXZ';
+C.decryptText = el => {
+  if (C.reduce || !el) return;
+  const text = el.textContent, len = text.length, start = performance.now(), dur = Math.min(900, 300 + len * 18);
+  el.setAttribute('aria-label', text);
+  const tick = now => {
+    const p = Math.min(1, (now - start) / dur), shown = Math.floor(p * len);
+    let out = text.slice(0, shown);
+    for (let i = shown; i < len; i++) out += text[i] === ' ' ? ' ' : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+    el.textContent = out;
+    if (p < 1) requestAnimationFrame(tick); else el.textContent = text;
   };
-  requestAnimationFrame(draw);
+  requestAnimationFrame(tick);
+};
+C.ready.then(() => $$('[data-decrypt]').forEach(C.decryptText));
+C.on('lang', () => $$('[data-decrypt]').forEach(el => el.removeAttribute('aria-label')));
+
+/* ---------- magnetic primary buttons ---------- */
+if (!C.reduce && matchMedia('(pointer: fine)').matches) {
+  document.addEventListener('pointermove', e => {
+    const b = e.target.closest && e.target.closest('.btn-primary');
+    $$('.btn-primary[data-mag]').forEach(x => { if (x !== b) { x.style.translate = ''; x.removeAttribute('data-mag'); } });
+    if (!b) return;
+    const r = b.getBoundingClientRect();
+    b.dataset.mag = '1';
+    b.style.translate = `${((e.clientX - r.left) / r.width - 0.5) * 8}px ${((e.clientY - r.top) / r.height - 0.5) * 6}px`;
+  }, { passive: true });
+}
+
+/* ---------- tool cards: tilt and glow ---------- */
+document.addEventListener('pointermove', e => {
+  const card = e.target.closest && e.target.closest('.tool-card'); if (!card) return;
+  const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+  card.style.setProperty('--mx', x * 100 + '%'); card.style.setProperty('--my', y * 100 + '%');
+  if (!C.reduce) { card.style.setProperty('--ry', (x - 0.5) * 7 + 'deg'); card.style.setProperty('--rx', (0.5 - y) * 7 + 'deg'); }
+}, { passive: true });
+document.addEventListener('pointerout', e => { const card = e.target.closest && e.target.closest('.tool-card'); if (card && !card.contains(e.relatedTarget)) { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); } });
+
+/* ---------- hero particle field ---------- */
+(function particles() {
+  const c = $('#hero-particles'); if (!c || C.reduce) return;
+  const ctx = c.getContext('2d');
+  let W, H, dpr, pts = [], visible = true, mx = -1e9, my = -1e9;
+  const size = () => {
+    dpr = Math.min(2, devicePixelRatio || 1); W = c.clientWidth; H = c.clientHeight; c.width = W * dpr; c.height = H * dpr;
+    const n = Math.round(Math.min(W * H / 9000, matchMedia('(pointer: coarse)').matches ? 50 : 140));
+    pts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - 0.5) * 0.25, vy: (Math.random() - 0.5) * 0.25 }));
+  };
+  size(); new ResizeObserver(size).observe(c);
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(c);
+  addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; }, { passive: true });
+  const frame = () => {
+    requestAnimationFrame(frame);
+    if (!visible || !tabVisible) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    for (const p of pts) {
+      const dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
+      if (d2 < 14400) { const f = (1 - Math.sqrt(d2) / 120) * 0.6; p.vx += dx / 120 * f * 0.1; p.vy += dy / 120 * f * 0.1; }
+      p.vx *= 0.98; p.vy *= 0.98; p.x += p.vx + 0.05; p.y += p.vy;
+      if (p.x < 0) p.x += W; if (p.x > W) p.x -= W; if (p.y < 0) p.y += H; if (p.y > H) p.y -= H;
+      ctx.globalAlpha = d2 < 14400 ? 0.7 : 0.22; ctx.fillStyle = d2 < 14400 ? rgb(MINT) : rgb(INK);
+      ctx.fillRect(p.x, p.y, 2, 2);
+    }
+  };
+  requestAnimationFrame(frame);
 })();
 })();

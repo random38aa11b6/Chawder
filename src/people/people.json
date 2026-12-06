@@ -1,5 +1,0 @@
-{
-  "_readme": "Directory of people Chawder can recognise. Add each person with 'descriptors' (from Face verification > People > Export templates, so no photo is published) or 'photos' (image files placed in this folder). threshold: lower is stricter (0.45 to 0.55 works well).",
-  "threshold": 0.5,
-  "people": []
-}
