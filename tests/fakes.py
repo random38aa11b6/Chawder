@@ -137,3 +137,18 @@ class FakeKnownGood:
 def vt(malicious=0, suspicious=0):
     return VtReport(malicious, suspicious, 0, 60 - malicious, ["Trojan.Gen"] if malicious else [],
                     "https://www.virustotal.com/gui/file/x")
+
+
+class FakeLanguageModel:
+    """Records what it was asked; returns `reply` or raises `error`."""
+
+    def __init__(self, reply: str = "AI says hello", error: Exception | None = None) -> None:
+        self.reply = reply
+        self.error = error
+        self.calls: list[tuple[str, list[dict]]] = []
+
+    def generate(self, system: str, contents: list[dict]) -> str:
+        self.calls.append((system, contents))
+        if self.error:
+            raise self.error
+        return self.reply

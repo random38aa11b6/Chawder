@@ -221,3 +221,21 @@ class FaceRepository:
     def roster(self) -> list[tuple[int, str, list[float]]]:
         rows = self.db.query("SELECT p.id, p.name, s.descriptor FROM face_samples s JOIN people p ON p.id = s.person_id")
         return [(r["id"], r["name"], r["descriptor"]) for r in rows]
+
+
+class AiUsageRepository:
+    """Counts AI calls per hashed IP so the free Gemini quota can't be drained by one visitor."""
+
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    def record(self, ip_hash: str, at: float | None = None) -> None:
+        self.db.execute("INSERT INTO ai_usage (ip_hash, used_at) VALUES (%s, %s)", (ip_hash, at or time.time()))
+
+    def count_since(self, ip_hash: str, since: float) -> int:
+        row = self.db.query_one("SELECT COUNT(*) AS n FROM ai_usage WHERE ip_hash = %s AND used_at >= %s",
+                                (ip_hash, since))
+        return int(row["n"]) if row else 0
+
+    def prune(self, before: float) -> None:
+        self.db.execute("DELETE FROM ai_usage WHERE used_at < %s", (before,))
