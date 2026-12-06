@@ -26,6 +26,7 @@ for (const file of fs.readdirSync(src('pages')).filter(f => f.endsWith('.html'))
     .replaceAll('{{desc}}', meta.desc || '')
     .replaceAll('{{page}}', meta.page || file.replace('.html', ''))
     .replaceAll('{{titleKey}}', meta.titleKey || '')
+    .replace('{{robots}}', meta.noindex ? '\n<meta name="robots" content="noindex, nofollow">' : '')
     .replace('{{scripts}}', () => scripts)
     .replace('{{body}}', () => body);
   fs.writeFileSync(out(file), html);

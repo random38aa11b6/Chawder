@@ -1,7 +1,8 @@
 /* Page heroes: one live, touchable picture per tool page, in the homepage's dot style.
    They follow what the page is really doing (the events below), and rest calmly in between.
    <div class="tool-hero" data-hero="link|file|hidden"><canvas></canvas></div>
-   link   — one or two sample links drift through the gate; as you type, they part and your link takes the
+   link   — sample links hop to the green line, get checked there and push through, one or two at a time;
+            as you type, they part and your link takes the
             middle lane, waits in the gate while it is checked and
             leaves in its verdict colour. Any link can be grabbed and thrown through the gate.
    file   — the file you chose is drawn in dots and scanned for as long as the scan runs; the dots take
@@ -62,39 +63,48 @@ function link(box) {
     for (let gy = 6; gy < H; gy += 7) { x.globalAlpha = glow + 0.35 * Math.sin(gy * 0.2 + sec * (busy ? 9 : 2)); x.fillStyle = MINT; x.fillRect(gate - 1, gy, 2, 3); }
     x.globalAlpha = 1;
     x.font = MONO; x.textBaseline = 'middle';
-    // a new sample joins when a lane is free; none while your own link is being typed or checked
+    // Each sample runs on a clock, not on per-frame steps, so it moves smoothly at any frame rate:
+    // appear, hop to the green line, wait there while it is checked, then push through in its verdict colour.
+    const dt = Math.min(50, now - (s.last || now)); s.last = now;
+    const follow = k => 1 - Math.exp(-dt / k);
     const quiet = mine && mine.state !== 'done';
-    if (now > nextSpawn && chips.length < 2 && !quiet) {
-      const lane = chips.some(c => c.lane === 0) ? 1 : chips.some(c => c.lane === 1) ? 0 : (Math.random() < 0.5 ? 0 : 1);
-      const smp = SAMPLES[spare++ % SAMPLES.length], w = x.measureText(smp[0]).width + 26;
-      chips.push({ text: smp[0], tone: smp[1], lane, w, x: C.reduce ? W * 0.08 : -w - 10, y: laneY(s, lane), vx: 0, vy: 0, judged: 0, alpha: 1, side: 'run', speed: 0.55 + Math.random() * 0.25, phase: Math.random() * 6 });
-      nextSpawn = now + 2600 + Math.random() * 2600;
+    if (now > nextSpawn && chips.length < (C.reduce ? 1 : 2) && !quiet) {
+      const lane = chips.some(c => c.lane === 0) ? 1 : chips.some(c => c.lane === 1) ? 0 : (spare % 2);
+      const smp = SAMPLES[spare++ % SAMPLES.length];
+      chips.push({ text: smp[0], tone: smp[1], lane, x0: W * 0.05, x: W * 0.05, by: laneY(s, lane), y: laneY(s, lane), t0: now, judged: 0, alpha: 0, phase: 'in' });
+      nextSpawn = now + 2400 + Math.random() * 1400;
     }
     for (let i = chips.length - 1; i >= 0; i--) {
       const c = chips[i];
       c.w = x.measureText(c.text).width + 26;
       if (c === held) continue;
-      if (c.vx || c.vy) { // thrown
-        c.x += c.vx; c.y += c.vy; c.vx *= 0.92; c.vy *= 0.92;
-        if (Math.abs(c.vx) + Math.abs(c.vy) < 0.3) { c.vx = c.vy = 0; c.lane = c.y + 14 > H / 2 ? 1 : 0; }
-      } else {
-        if (c.side === 'run' && !C.reduce) c.x += c.speed;
-        if (c.side === 'caught' && now - c.judged > 2200) c.side = 'leave';
-        if (c.side === 'leave') c.x += 1.2;
-        c.y = ease(c.y, laneY(s, c.lane) + Math.sin(sec * 1.3 + c.phase) * 3, 0.06);
+      const stop = gate - c.w - 8, shake = c.tone === 'bad' ? 420 : 0;
+      const T = C.reduce ? 1200 : now - c.t0;
+      let dy = 0;
+      c.alpha = 1;
+      if (T < 250) { c.phase = 'in'; c.x = c.x0; c.alpha = T / 250; }
+      else if (T < 850) { c.phase = 'hop'; const k = (T - 250) / 600, e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2; c.x = c.x0 + (stop - c.x0) * e; dy = -20 * Math.sin(Math.PI * k); }
+      else if (T < 1750) { c.phase = 'check'; c.x = stop; }
+      else {
+        if (!c.judged) { c.judged = now; C.sound.play(c.tone === 'bad' ? 'danger' : 'blip'); }
+        const from = c.pushFrom != null ? c.pushFrom : stop;
+        if (T < 1750 + shake) { c.phase = 'shake'; const k = (T - 1750) / shake; c.x = from + Math.sin(k * 26) * 4 * (1 - k); }
+        else {
+          c.phase = 'push'; const k = Math.min(1, (T - 1750 - shake) / 900);
+          c.x = from + (W + 30 - from) * k * k;
+          if (c.tone === 'bad') c.alpha = 1 - Math.max(0, k - 0.35) / 0.65;
+          if (k >= 1) { chips.splice(i, 1); continue; }
+        }
       }
-      c.y = Math.max(6, Math.min(H - 34, c.y));
-      // crossing the gate decides a sample's fate
-      if (!c.judged && c.x + c.w / 2 > gate) { c.judged = now; C.sound.play(c.tone === 'bad' ? 'danger' : 'blip'); if (c.tone === 'bad') { c.side = 'caught'; c.vx = 0; } }
-      c.alpha = c.side === 'leave' ? Math.max(0, 1 - (now - c.judged - 2200) / 700) : 1;
-      if (c.x > W + 20 || c.alpha <= 0 || c.x + c.w < -60) chips.splice(i, 1);
+      c.by += (laneY(s, c.lane) - c.by) * follow(140);
+      c.y = Math.max(6, Math.min(H - 34, c.by + dy));
     }
     const all = mine ? [...chips, mine] : chips;
     if (mine) mine.w = x.measureText(mine.text).width + 26;
     // your link
-    if (mine) {
+    if (mine && mine !== held) {
       const tx = mine.state === 'typing' ? gate - mine.w - 36 : mine.state === 'scanning' ? gate - mine.w / 2 : gate + 30;
-      if (mine !== held) { mine.x = ease(mine.x, tx, 0.07); mine.y = ease(mine.y, H / 2 - 14, 0.07); }
+      mine.x += (tx - mine.x) * follow(160); mine.y += (H / 2 - 14 - mine.y) * follow(160);
     }
     let hover = null;
     for (const c of all) {
@@ -108,7 +118,8 @@ function link(box) {
       x.lineWidth = 1; x.stroke();
       x.fillStyle = col; x.beginPath(); x.arc(c.x + 12, c.y + 14, 3, 0, 7); x.fill();
       x.fillStyle = judged ? col : c === mine ? '#fdf7f3' : MUTE; x.fillText(c.text, c.x + 21, c.y + 14.5);
-      if (c.side === 'caught') { x.strokeStyle = `rgba(255,77,94,${0.5 + 0.5 * Math.sin(now / 130)})`; x.lineWidth = 1.5; x.strokeRect(c.x - 4, c.y - 4, c.w + 8, 36); }
+      if (c.phase === 'check') { x.strokeStyle = `rgba(112,216,167,${0.35 + 0.35 * Math.sin(now / 110)})`; x.lineWidth = 1.5; x.beginPath(); x.roundRect(c.x - 4, c.y - 4, c.w + 8, 36, 10); x.stroke(); }
+      if (c.phase === 'shake') { x.strokeStyle = 'rgba(255,77,94,.8)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect(c.x - 4, c.y - 4, c.w + 8, 36, 10); x.stroke(); }
       x.globalAlpha = 1;
     }
     if (mine) {
@@ -125,8 +136,16 @@ function link(box) {
     s.hover = hover;
   });
   s.ondown = () => { if (!s.hover) return false; held = s.hover; held.ox = s.px - held.x; held.oy = s.py - held.y; held.lx = s.px; held.ly = s.py; return true; };
-  s.onmove = () => { if (!held) return; held.vx = s.px - held.lx; held.vy = s.py - held.ly; held.lx = s.px; held.ly = s.py; held.x = s.px - held.ox; held.y = s.py - held.oy; };
-  s.onup = () => { if (!held) return; held.vx = Math.max(-14, Math.min(14, held.vx)) * 1.4; held.vy = Math.max(-10, Math.min(10, held.vy)); if (held === mine) held.vx = held.vy = 0; held = null; };
+  s.onmove = () => { if (!held) return; held.vx = s.px - held.lx; held.vy = s.py - held.ly; held.lx = s.px; held.ly = s.py; held.x = s.px - held.ox; held.y = s.py - held.oy; if (held !== mine) held.by = held.y; };
+  s.onup = () => {
+    if (!held) return;
+    const c = held; held = null;
+    if (c === mine) return;
+    // dropped: take the nearer lane, then hop to the line again, or push on if it was already checked
+    c.lane = c.y + 14 > s.H / 2 ? 1 : 0;
+    if (c.judged) { c.pushFrom = c.x; c.t0 = performance.now() - 1750 - (c.tone === 'bad' ? 420 : 0); }
+    else { c.x0 = c.x; c.t0 = performance.now() - 250; }
+  };
   C.on('hero:url', v => {
     v = (v || '').trim().replace(/^https?:\/\//i, '');
     if (!v) { if (mine && mine.state === 'typing') mine = null; return; }

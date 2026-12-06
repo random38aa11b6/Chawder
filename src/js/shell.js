@@ -32,7 +32,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); toggleNav(false); } });
 /* Only ask who is signed in when this browser has signed in before; visitors never trigger a 401. */
-if (C.store.get('chawder.admin', false)) window.ChawderApi.get('/api/admin/me').then(me => { if (me) { const el = $('.admin-name'); el.removeAttribute('data-i18n'); el.textContent = me.username; } }).catch(() => C.store.set('chawder.admin', false));
+// The Admin link stays out of sight; it appears only for someone already signed in as an admin.
+if (C.store.get('chawder.admin', false)) window.ChawderApi.get('/api/admin/me').then(me => { if (me) { const el = $('.admin-name'); el.removeAttribute('data-i18n'); el.textContent = me.username; el.closest('a').hidden = false; } }).catch(() => C.store.set('chawder.admin', false));
 
 /* ---------- context action ---------- */
 const ctx = $('.ctx-btn');
@@ -161,7 +162,7 @@ function commands() {
   const list = TOOLS.map(x => ({ label: t(x.key), hint: t('palette_tool'), run: () => { location.href = x.href; } }));
   list.unshift({ label: t('palette_quick'), hint: t('nav_home'), run: () => { location.href = '/#quick'; } });
   list.push({ label: t('nav_history'), hint: '', run: () => { location.href = '/history'; } });
-  list.push({ label: t('nav_admin'), hint: '', run: () => { location.href = '/admin'; } });
+  if (C.store.get('chawder.admin', false)) list.push({ label: t('nav_admin'), hint: '', run: () => { location.href = '/admin'; } });
   for (const code of Object.keys(C.LANGS)) list.push({ label: t('palette_lang') + ' ' + C.LANGS[code], hint: code.toUpperCase(), run: () => C.setLang(code) });
   return list;
 }
