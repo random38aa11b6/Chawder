@@ -65,3 +65,21 @@ def test_ip_host_and_userinfo():
     codes = {f.code for f in result.findings}
     assert {"ip_host", "userinfo_at"} <= codes
     assert result.verdict is Verdict.SUSPICIOUS
+
+
+class CountingAuditor:
+    def __init__(self):
+        self.calls = 0
+
+    def audit(self, url):
+        self.calls += 1
+        return {"grade": "A", "score": 100, "checks": []}
+
+
+def test_auditor_skipped_for_known_threat():
+    auditor = CountingAuditor()
+    scanner = make_url_scanner(sources=[FakeSource("listA", hit="phishing")], auditor=auditor)
+    scanner.scan({"url": "https://evil-login.top/"})
+    assert auditor.calls == 0
+    clean = make_url_scanner(auditor=auditor).scan({"url": "https://youtube.com/"})
+    assert auditor.calls == 1 and clean.details["site_security"]["grade"] == "A"
