@@ -125,3 +125,9 @@ def test_file_names_reduced_to_extension(kind):
     out = Redactor().redact_scan({"kind": kind, "target": "Ahmed Karimi CV.pdf", "verdict": "no_threats_detected"})
     assert out["target"] == "*.pdf"
     assert Redactor().redact_scan({"kind": kind, "target": "README"})["target"] == "*"
+
+
+def test_system_prompt_gives_the_kurdish_brand_spelling(db):
+    model = FakeLanguageModel()
+    assistant(db, model).explain(SCAN, "ckb", "h")
+    assert "چاودێر" in model.calls[0][0]
