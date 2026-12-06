@@ -98,3 +98,42 @@ def make_url_scanner(**overrides):
                   rdap=FakeRdap(), dns=FakeDns(), auditor=None)
     kwargs.update(overrides)
     return UrlScanner(**kwargs)
+
+
+# ---- antivirus doubles -----------------------------------------------------
+from chawder_app.providers.virustotal import VtReport  # noqa: E402
+
+
+class FakeAntivirusEngine:
+    name = "virustotal"
+
+    def __init__(self, reports=None, error=False, poll_states=None):
+        self.reports = reports or {}
+        self.error = error
+        self.submitted = []
+        self.poll_states = list(poll_states or [])
+
+    def lookup(self, sha256):
+        if self.error:
+            raise ProviderUnavailable("virustotal")
+        return self.reports.get(sha256)
+
+    def submit(self, name, data):
+        self.submitted.append((name, len(data)))
+        return "analysis-1"
+
+    def poll(self, analysis_id):
+        return self.poll_states.pop(0) if self.poll_states else ("queued", None)
+
+
+class FakeKnownGood:
+    def __init__(self, known=None):
+        self.known_hashes = known or {}
+
+    def known(self, sha256):
+        return self.known_hashes.get(sha256)
+
+
+def vt(malicious=0, suspicious=0):
+    return VtReport(malicious, suspicious, 0, 60 - malicious, ["Trojan.Gen"] if malicious else [],
+                    "https://www.virustotal.com/gui/file/x")
