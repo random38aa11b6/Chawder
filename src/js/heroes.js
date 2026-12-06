@@ -1,7 +1,8 @@
 /* Page heroes: one live, touchable picture per tool page, in the homepage's dot style.
    They follow what the page is really doing (the events below), and rest calmly in between.
    <div class="tool-hero" data-hero="link|file|hidden"><canvas></canvas></div>
-   link   — your link joins the queue as you type, waits in the scanner gate while it is checked and
+   link   — one or two sample links drift through the gate; as you type, they part and your link takes the
+            middle lane, waits in the gate while it is checked and
             leaves in its verdict colour. Any link can be grabbed and thrown through the gate.
    file   — the file you chose is drawn in dots and scanned for as long as the scan runs; the dots take
             the verdict colour. The scan line can be grabbed at any time.
@@ -40,11 +41,13 @@ function dotField(s, step, color, shiftX = 0, shiftY = 0) {
 }
 
 /* ---------- link: the scanner gate ---------- */
-const SAMPLES = [['github.com/login', 'ok'], ['paypa1-secure.ru/verify', 'bad'], ['docs.google.com', 'ok'], ['apple-id-check.top', 'bad'], ['wikipedia.org', 'ok']];
+const SAMPLES = [['github.com/login', 'ok'], ['paypa1-secure.ru/verify', 'bad'], ['docs.google.com', 'ok'], ['apple-id-check.top', 'bad'], ['wikipedia.org', 'ok'], ['free-gift-card.click', 'bad']];
 function link(box) {
-  const chips = SAMPLES.slice(0, 4).map((smp, i) => ({ text: smp[0], tone: smp[1], slot: i, x: -200, y: 0, tx: 0, ty: 0, vx: 0, vy: 0, side: 'left' }));
-  let mine = null, held = null, nextTrip = performance.now() + 2600, spare = 4;
-  const slotPos = (s, i) => { const gate = s.W * 0.56, col = i % 2, row = i < 2 ? 0 : 1; return [gate * (col ? 0.5 : 0.06), s.H * (row ? 0.74 : 0.2)]; };
+  // Sample links drift through the gate one or two at a time, each in its own lane. When you type a link,
+  // the lanes part (one up, one down) and yours takes the middle.
+  const chips = [];
+  let mine = null, held = null, nextSpawn = performance.now() + 400, spare = 0;
+  const laneY = (s, l) => mine ? (l ? s.H * 0.87 - 14 : s.H * 0.13) : (l ? s.H * 0.68 - 14 : s.H * 0.32 - 14);
   const s = stage(box, (s, now) => {
     const { x, W, H } = s, gate = W * 0.56, sec = (now - s.t0) / 1000;
     x.clearRect(0, 0, W, H);
@@ -59,23 +62,35 @@ function link(box) {
     for (let gy = 6; gy < H; gy += 7) { x.globalAlpha = glow + 0.35 * Math.sin(gy * 0.2 + sec * (busy ? 9 : 2)); x.fillStyle = MINT; x.fillRect(gate - 1, gy, 2, 3); }
     x.globalAlpha = 1;
     x.font = MONO; x.textBaseline = 'middle';
-    // a sample walks through now and then, only while nothing real is happening
-    if (!C.reduce && now > nextTrip && !held && (!mine || mine.state !== 'scanning')) {
-      const c = chips.find(c => c.side === 'left'); if (c) { c.side = 'trip'; c.tx = W + 40; } nextTrip = now + 5200;
+    // a new sample joins when a lane is free; none while your own link is being typed or checked
+    const quiet = mine && mine.state !== 'done';
+    if (now > nextSpawn && chips.length < 2 && !quiet) {
+      const lane = chips.some(c => c.lane === 0) ? 1 : chips.some(c => c.lane === 1) ? 0 : (Math.random() < 0.5 ? 0 : 1);
+      const smp = SAMPLES[spare++ % SAMPLES.length], w = x.measureText(smp[0]).width + 26;
+      chips.push({ text: smp[0], tone: smp[1], lane, w, x: C.reduce ? W * 0.08 : -w - 10, y: laneY(s, lane), vx: 0, vy: 0, judged: 0, alpha: 1, side: 'run', speed: 0.55 + Math.random() * 0.25, phase: Math.random() * 6 });
+      nextSpawn = now + 2600 + Math.random() * 2600;
     }
-    const all = mine ? [...chips, mine] : chips;
-    for (const c of all) {
+    for (let i = chips.length - 1; i >= 0; i--) {
+      const c = chips[i];
       c.w = x.measureText(c.text).width + 26;
-      if (c === held || c === mine) continue;
-      if (c.side === 'left') { const [sx, sy] = slotPos(s, c.slot); c.tx = sx; c.ty = sy + Math.sin(sec * 1.3 + c.slot) * 3; }
-      if (c.vx || c.vy) { c.x += c.vx; c.y += c.vy; c.vx *= 0.92; c.vy *= 0.92; if (Math.abs(c.vx) + Math.abs(c.vy) < 0.3) { c.vx = c.vy = 0; c.side = c.x + c.w / 2 > gate ? 'trip' : 'left'; if (c.side === 'trip') c.tx = W + 40; } }
-      else { const k = c.side === 'trip' ? 0.025 : 0.08; c.x = ease(c.x, c.tx, k); c.y = ease(c.y, c.ty == null ? c.y : c.ty, 0.08); }
+      if (c === held) continue;
+      if (c.vx || c.vy) { // thrown
+        c.x += c.vx; c.y += c.vy; c.vx *= 0.92; c.vy *= 0.92;
+        if (Math.abs(c.vx) + Math.abs(c.vy) < 0.3) { c.vx = c.vy = 0; c.lane = c.y + 14 > H / 2 ? 1 : 0; }
+      } else {
+        if (c.side === 'run' && !C.reduce) c.x += c.speed;
+        if (c.side === 'caught' && now - c.judged > 2200) c.side = 'leave';
+        if (c.side === 'leave') c.x += 1.2;
+        c.y = ease(c.y, laneY(s, c.lane) + Math.sin(sec * 1.3 + c.phase) * 3, 0.06);
+      }
       c.y = Math.max(6, Math.min(H - 34, c.y));
       // crossing the gate decides a sample's fate
-      if (c !== mine && !c.judged && c.x + c.w / 2 > gate) { c.judged = now; C.sound.play(c.tone === 'bad' ? 'danger' : 'blip'); if (c.tone === 'bad') { c.side = 'caught'; c.tx = gate + 14; c.vx = 0; } }
-      if (c.side === 'caught' && now - c.judged > 2600) { c.side = 'trip'; c.tx = W + 60; c.gone = true; }
-      if (c !== mine && c.x > W + 20) { const smp = SAMPLES[spare++ % SAMPLES.length]; Object.assign(c, { text: smp[0], tone: smp[1], x: -c.w - 20, side: 'left', judged: 0, gone: false }); }
+      if (!c.judged && c.x + c.w / 2 > gate) { c.judged = now; C.sound.play(c.tone === 'bad' ? 'danger' : 'blip'); if (c.tone === 'bad') { c.side = 'caught'; c.vx = 0; } }
+      c.alpha = c.side === 'leave' ? Math.max(0, 1 - (now - c.judged - 2200) / 700) : 1;
+      if (c.x > W + 20 || c.alpha <= 0 || c.x + c.w < -60) chips.splice(i, 1);
     }
+    const all = mine ? [...chips, mine] : chips;
+    if (mine) mine.w = x.measureText(mine.text).width + 26;
     // your link
     if (mine) {
       const tx = mine.state === 'typing' ? gate - mine.w - 36 : mine.state === 'scanning' ? gate - mine.w / 2 : gate + 30;
@@ -84,7 +99,7 @@ function link(box) {
     let hover = null;
     for (const c of all) {
       const judged = c === mine ? mine.state === 'done' : c.judged, tone = c === mine ? mine.tone : c.tone, col = judged ? INK[tone] : c === mine ? '#d6d3d4' : MUTE;
-      x.globalAlpha = c.gone ? Math.max(0, 1 - (now - c.judged - 2600) / 600) : 1;
+      x.globalAlpha = c === mine ? 1 : c.alpha;
       x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 12; x.shadowOffsetY = 4;
       x.fillStyle = judged ? (tone === 'bad' ? 'rgba(255,77,94,.18)' : tone === 'warn' ? 'rgba(255,181,71,.16)' : 'rgba(112,216,167,.13)') : c === mine ? '#222b40' : '#1a2131';
       x.beginPath(); x.roundRect(c.x, c.y, c.w, 28, 8); x.fill(); x.shadowColor = 'transparent';

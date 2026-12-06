@@ -47,6 +47,7 @@ class PixelEye {
     if (now > this.nextBlink && m !== 'danger') { this.blinkAt = now; this.nextBlink = now + 2600 + Math.random() * 4200; }
     const bt = (now - this.blinkAt) / 220; s.blink = bt >= 0 && bt < 1 ? 1 - Math.sin(bt * Math.PI) * 0.96 : 1;
     const L = this.layout(W, H) || { cx: W / 2, cy: H / 2, hw: Math.min(W * 0.34, 440) };
+    this.L = L;
     const cx = L.cx + (s.shake > 0.01 ? (Math.random() - 0.5) * (this.mini ? 3 : 16) * s.shake : 0), cy = L.cy, hw = L.hw;
     s.shake *= 0.92; s.flash *= 0.97;
     const hh0 = hw * 0.48 * (danger ? 0.62 : 1), hh = hh0 * s.open * s.blink;
@@ -111,10 +112,59 @@ if (big) {
   document.addEventListener('pointerover', e => { const hot = !!(e.target.closest && e.target.closest('.btn,.quick')); if (hot && eye.state.mood === 'idle') eye.state.mood = 'focus'; else if (!hot && eye.state.mood === 'focus') eye.state.mood = 'idle'; });
   C.bigEye = eye;
 }
+/* The small eye lives only on the home page. Once you scroll past the hero, the big eye seems to fly
+   into the logo's corner; it shows there while the header is tucked away, and flies back on the way up. */
 const mini = $('.mini-eye');
-if (mini) {
+if (mini && !big) mini.remove();
+if (mini && big) {
+  document.body.appendChild(mini); mini.classList.add('dock');
   const e = new PixelEye(mini, { mini: true, layout: (W, H) => ({ cx: W / 2, cy: H / 2, hw: W * 0.42 }) });
-  addEventListener('pointermove', ev => { const r = mini.getBoundingClientRect(); e.state.mx = ev.clientX - r.left; e.state.my = ev.clientY - r.top; }, { passive: true });
+  // The pupil maps the pointer's place on the screen: centre of the screen, centre of the eye; pointer up, pupil up.
+  addEventListener('pointermove', ev => {
+    e.state.mx = e.W / 2 + (ev.clientX / innerWidth - 0.5) * e.W;
+    e.state.my = e.H / 2 + (ev.clientY / innerHeight - 0.5) * e.H * 1.2;
+  }, { passive: true });
+  mini.addEventListener('click', () => C.showHeader && C.showHeader());
+  const top = $('.top'), logo = $('.top .logo');
+  let docked = false, landTimer = 0;
+  const bigPose = () => {
+    const r = big.getBoundingClientRect(), L = C.bigEye.L || { cx: r.width / 2, cy: r.height / 2, hw: r.width * 0.2 };
+    const s = (2 * L.hw) / (mini.offsetWidth * 0.84);
+    return { x: r.left + L.cx - mini.offsetWidth * s / 2, y: r.top + L.cy - mini.offsetHeight * s / 2, s };
+  };
+  const cornerPose = () => {
+    const s = innerWidth <= 560 ? 1.1 : 1.18, w = mini.offsetWidth * s, h = mini.offsetHeight * s;
+    const l = logo.getBoundingClientRect(), t = top.getBoundingClientRect();
+    return { x: rtl() ? l.right - w : l.left, y: t.top + t.height / 2 - h / 2, s };
+  };
+  const put = (p, animate) => {
+    mini.style.transition = animate ? '' : 'none';
+    mini.style.transform = `translate(${p.x}px,${p.y}px) scale(${p.s})`;
+    if (!animate) { void mini.offsetWidth; mini.style.transition = ''; }
+  };
+  const show = () => {
+    const on = docked && C.headHidden && C.headHidden();
+    mini.classList.toggle('on', on);
+    clearTimeout(landTimer);
+    if (!on) mini.classList.remove('landed'); else landTimer = setTimeout(() => mini.classList.add('landed'), C.reduce ? 0 : 650);
+  };
+  const dock = d => {
+    if (d === docked) return;
+    docked = d; document.body.classList.toggle('eye-docked', d);
+    if (d) { put(bigPose(), false); put(cornerPose(), !C.reduce); }
+    else { mini.classList.remove('landed'); put(bigPose(), !C.reduce); }
+    show();
+  };
+  const check = () => {
+    const r = big.getBoundingClientRect(), L = C.bigEye.L, cy = r.top + (L ? L.cy : r.height / 2);
+    if (!docked && cy < innerHeight * 0.04) dock(true);
+    else if (docked && cy > innerHeight * 0.12) dock(false);
+  };
+  addEventListener('scroll', check, { passive: true });
+  addEventListener('resize', () => { if (docked) put(cornerPose(), false); check(); });
+  C.on('head', () => { if (docked) put(cornerPose(), false); show(); });
+  C.on('lang', () => { if (docked) put(cornerPose(), false); });
+  put(bigPose(), false); requestAnimationFrame(check);
 }
 /* Moods fade back to idle a few seconds after a verdict. */
 let moodTimer = 0;
