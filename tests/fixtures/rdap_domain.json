@@ -1,0 +1,4 @@
+{"ldhName": "YOUTUBE.COM", "events": [
+  {"eventAction": "registration", "eventDate": "2005-02-15T05:13:12Z"},
+  {"eventAction": "expiration", "eventDate": "2027-02-15T05:13:12Z"}],
+ "entities": [{"roles": ["registrar"], "vcardArray": ["vcard", [["version", {}, "text", "4.0"], ["fn", {}, "text", "MarkMonitor Inc."]]]}]}

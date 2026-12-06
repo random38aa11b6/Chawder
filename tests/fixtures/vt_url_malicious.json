@@ -1,0 +1,7 @@
+{"data": {"id": "aHR0cHM6Ly9ldmlsLmNvbS8", "type": "url", "attributes": {
+  "last_analysis_stats": {"malicious": 7, "suspicious": 1, "harmless": 60, "undetected": 20},
+  "last_analysis_results": {
+    "EngineA": {"category": "malicious", "result": "phishing"},
+    "EngineB": {"category": "malicious", "result": "phishing"},
+    "EngineC": {"category": "harmless", "result": "clean"}},
+  "categories": {"Forcepoint ThreatSeeker": "phishing"}}}}
