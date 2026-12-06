@@ -85,6 +85,7 @@ class ExplanationAssistant:
         if not scan:
             return ""
         data = json.dumps(self.redactor.redact_scan(scan), ensure_ascii=False)
+        data = data.replace("<", "\\u003c").replace(">", "\\u003e")  # scanned text cannot close the block
         return f"<scan_data>{data}</scan_data>\n\n"
 
     def explain(self, scan: dict[str, Any], lang: str, ip_hash: str) -> dict[str, str]:

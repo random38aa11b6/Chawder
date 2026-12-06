@@ -92,3 +92,8 @@ def test_empty_payload_error():
     with pytest.raises(InputError) as err:
         QrScanner(RecordingUrlScanner()).scan({"payload": "  "})
     assert err.value.message_key == "err_no_qr"
+
+
+def test_url_payload_with_bad_port_is_input_error():
+    with pytest.raises(InputError):
+        QrScanner(make_url_scanner()).scan({"payload": "https://a.com:99999"})

@@ -33,9 +33,16 @@ class Redactor:
             return [self._value(v) for v in value[:20]]
         return None  # nested objects are not forwarded unless allow-listed
 
+    def _target(self, scan: dict[str, Any]) -> str:
+        target = str(scan.get("target") or "")
+        if scan.get("kind") in ("file", "hidden"):  # a file name can carry a person's name: keep only the type
+            stem, dot, ext = target.rpartition(".")
+            return "*." + ext.lower()[:10] if dot and stem else "*"
+        return self.redact_text(target)[:300]
+
     def redact_scan(self, scan: dict[str, Any]) -> dict[str, Any]:
         out: dict[str, Any] = {"kind": scan.get("kind"), "verdict": scan.get("verdict"),
-                               "target": self.redact_text(str(scan.get("target") or ""))[:300]}
+                               "target": self._target(scan)}
         out["findings"] = [{"code": f.get("code"), "severity": f.get("severity"), "message_key": f.get("message_key")}
                            for f in (scan.get("findings") or [])[:20]]
         details = scan.get("details") or {}

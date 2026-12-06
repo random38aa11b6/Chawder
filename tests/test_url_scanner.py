@@ -83,3 +83,10 @@ def test_auditor_skipped_for_known_threat():
     assert auditor.calls == 0
     clean = make_url_scanner(auditor=auditor).scan({"url": "https://youtube.com/"})
     assert auditor.calls == 1 and clean.details["site_security"]["grade"] == "A"
+
+
+@pytest.mark.parametrize("raw", ["https://a.com:99999/", "http://a.com:abc/", "http://[::1"])
+def test_malformed_port_or_bracket_is_input_error(raw):
+    with pytest.raises(InputError) as err:
+        make_url_scanner().scan({"url": raw})
+    assert err.value.message_key == "err_no_url"

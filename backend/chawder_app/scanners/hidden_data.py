@@ -293,6 +293,8 @@ class HiddenDataInspector(Scanner):
         pixels = ImageOps.exif_transpose(img)
         if fmt == "JPEG" and pixels.mode not in ("RGB", "L"):
             pixels = pixels.convert("RGB")
+        elif pixels.mode in ("P", "PA", "1"):  # palette images: a bare paste would drop the colours
+            pixels = pixels.convert("RGBA")
         fresh = Image.new(pixels.mode, pixels.size)
         fresh.paste(pixels)  # a new image carries no metadata
         buf = io.BytesIO()

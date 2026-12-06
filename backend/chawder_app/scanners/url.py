@@ -50,14 +50,17 @@ class UrlScanner(Scanner):
     def scan_url(self, raw: str, *, audit: bool = True) -> ScanResult:
         bidi = has_bidi_controls(raw)
         url = normalize_url_input(raw)
-        parts = urlsplit(url)
-        host = (parts.hostname or "").strip(".")
+        try:
+            parts = urlsplit(url)
+            host = (parts.hostname or "").strip(".")
+            port = f":{parts.port}" if parts.port else ""
+        except ValueError:  # bad port such as :99999 or :abc, or an unclosed [ipv6 bracket
+            raise InputError("err_no_url") from None
         if not host:
             raise InputError("err_no_url")
         unicode_host = self._unicode(host)
         is_ip = self._is_ip(host)
         domain = host if is_ip else registrable_domain(unicode_host)
-        port = f":{parts.port}" if parts.port else ""
         clean_url = f"{parts.scheme.lower()}://{self._ascii(host)}{port}{parts.path or '/'}" + \
                     (f"?{parts.query}" if parts.query else "") + (f"#{parts.fragment}" if parts.fragment else "")
 

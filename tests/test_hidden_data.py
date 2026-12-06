@@ -118,3 +118,13 @@ def test_rejects_non_image():
 def test_clean_photo_no_threats():
     result = HiddenDataInspector().scan({"name": "plain.png", "data": png_bytes(plain_image())})
     assert result.verdict is Verdict.NO_THREATS_DETECTED
+
+
+@pytest.mark.parametrize("fmt", ["PNG", "GIF"])
+def test_clean_keeps_palette_colours(fmt):
+    img = Image.new("RGB", (40, 30), (220, 20, 20)).convert("P", palette=Image.ADAPTIVE, colors=4)
+    buf = io.BytesIO()
+    img.save(buf, fmt)
+    cleaned, _ = HiddenDataInspector().clean(buf.getvalue())
+    r, g, b = Image.open(io.BytesIO(cleaned)).convert("RGB").getpixel((5, 5))
+    assert r > 200 and g < 40 and b < 40
