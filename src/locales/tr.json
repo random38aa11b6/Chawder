@@ -19,7 +19,6 @@
   "cancel": "İptal",
   "close": "Kapat",
   "drop_to_scan": "Taramak için bırakın",
-
   "tool_link": "Bağlantı ve web sitesi tarayıcı",
   "tool_qr": "QR güvenlik tarayıcı",
   "tool_file": "Dosya antivirüsü",
@@ -34,7 +33,6 @@
   "desc_hidden": "Fotoğraflarda gizli GPS, cihaz bilgisi ve gizli mesajları bulun.",
   "desc_ip": "Bir adresi kimin işlettiği, nerede olduğu ve hangi kapıların açık olduğu.",
   "desc_face": "Kameradaki yüzleri özel bir listeyle eşleştirin.",
-
   "ctx_quick": "Hızlı tarama",
   "ctx_explain": "Yapay zekâyla açıkla",
   "ctx_new_link": "Başka bir bağlantı tara",
@@ -44,31 +42,26 @@
   "ctx_upload_photo": "Fotoğraf yükle",
   "ctx_upload_qr": "QR fotoğrafı yükle",
   "ctx_camera": "Kamerayı aç",
-
   "palette_placeholder": "Bir araca git, dili değiştir…",
   "palette_quick": "Hızlı tarama",
   "palette_tool": "Araç",
   "palette_lang": "Dili şuna değiştir",
-
   "boot_1": "gözcü",
   "boot_2": "tehdit kaynakları yükleniyor",
   "boot_3": "göz ayarlanıyor",
   "boot_4": "tarayıcılara bağlanılıyor",
   "boot_5": "hazır",
   "boot_skip": "Geçmek için bir tuşa basın",
-
   "route_image_title": "Bu görselde neyi kontrol edelim?",
   "route_image_body": "Bir fotoğraf QR kodu ya da konum veya gizli mesaj gibi gizli veriler taşıyabilir.",
   "route_qr": "QR kodunu oku",
   "route_hidden": "Gizli veri ara",
   "route_file": "Dosya olarak tara",
-
   "eye_idle": "İZLİYOR",
   "eye_focus": "ODAKLANDI",
   "eye_scan": "TARANIYOR",
   "eye_danger": "TEHDİT BULUNDU",
   "eye_safe": "TEHDİT BULUNMADI",
-
   "home_title": "Ne açmak üzere olduğunuzu bilin.",
   "home_lede": "Bir bağlantı ya da IP adresi yapıştırın veya bir dosya ya da fotoğraf bırakın. Chawder bunu canlı tehdit kaynaklarıyla karşılaştırır ve bulduğunu sade bir dille anlatır.",
   "quick_placeholder": "Bağlantı, web sitesi veya IP adresi yapıştırın",
@@ -103,7 +96,6 @@
   "globe_drag": "Döndürmek için küreyi sürükleyin.",
   "tools_title": "Yedi araç, tek gözcü",
   "tools_lede": "Her sonuç hangi kontrollerin yapıldığını, ne bulduklarını ve sırada ne yapmanız gerektiğini söyler.",
-
   "checks_title": "Kontroller",
   "chk_failed": "kullanılamıyor",
   "chk_phishing_database": "Phishing.Database kara listesi",
@@ -124,7 +116,6 @@
   "chk_qr_decode": "QR kodu okunuyor",
   "chk_history_load": "Kayıtlı sonuç yükleniyor",
   "chk_scanning": "Taranıyor",
-
   "v_known_malware": "Kötü amaçlı yazılım",
   "v_known_phishing": "Oltalama",
   "v_suspicious": "Şüpheli",
@@ -142,7 +133,6 @@
   "sev_info": "Bilgi",
   "findings_title": "Bulduklarımız",
   "details_title": "Ayrıntılar",
-
   "f_bidi_control": "Adres, görünümünü tersine çevirebilen görünmez sağdan sola karakterler içeriyor.",
   "f_userinfo_at": "@ işaretinden önceki her şey yok sayılır. \"{shown}\" sadece süstür; gerçek site ondan sonra gelir.",
   "f_ip_host": "Bağlantı bir ad yerine çıplak bir IP adresine ({ip}) gidiyor. Gerçek hizmetler bunu nadiren yapar.",
@@ -192,7 +182,6 @@
   "f_known_cves": "Bu sunucu için {count} bilinen güvenlik açığı bildirildi, örneğin {sample}.",
   "f_proxy_or_vpn": "Bu adres bir VPN'e veya proxy'ye ait.",
   "f_hosting_provider": "Bu bir veri merkezindeki sunucu ({isp}), ev bağlantısı değil.",
-
   "c_certificate": "Geçerli HTTPS sertifikası",
   "c_https_redirect": "HTTP ziyaretçileri HTTPS'e yönlendiriyor",
   "c_hsts": "Tarayıcılara her zaman HTTPS kullanmaları söyleniyor (HSTS)",
@@ -222,7 +211,6 @@
   "grade_na": "Not verilmedi",
   "grade_unreachable": "Web sitesi yanıt vermedi, bu yüzden güvenlik ayarlarına not verilemiyor. Aşağıdaki e-posta kontrolleri DNS kayıtlarından geliyor.",
   "grade_redirects": "Site çok fazla yönlendirme yaptı, bu yüzden kontrol erken durdu.",
-
   "xray_title": "Bağlantı röntgeni",
   "xray_hint": "Yeşil kısım gerçek web sitesidir. Geri kalan her şeyi bağlantıyı yapan kişi seçebilir.",
   "xray_homoglyph": "Kırmızıyla işaretlenen {n} harf başka bir alfabeden geliyor ve yalnızca aynı görünüyor.",
@@ -271,7 +259,6 @@
   "part_query": "Sorgu",
   "part_fragment": "Parça",
   "part_port": "Port",
-
   "d_real_domain": "Gerçek alan adı",
   "d_rank": "Popülerlik",
   "d_rank_none": "İlk 250.000'de değil",
@@ -297,7 +284,6 @@
   "d_ssid": "Ağ",
   "d_security": "Güvenlik",
   "d_password": "Parola",
-
   "ai_title": "Yapay zekâ açıklaması",
   "ai_explain": "Yapay zekâyla açıkla",
   "ai_ask": "Bu tarama hakkında sor",
@@ -309,14 +295,12 @@
   "assist_open": "Güvenlik asistanına sorun",
   "assist_title": "Güvenlik asistanı",
   "assist_hello": "Merhaba. Çevrimiçi güvenlik hakkında her şeyi sorabilirsiniz: bağlantılar, mesajlar, parolalar, dosyalar veya Wi-Fi.",
-
   "link_lede": "Bir bağlantıyı oltalama kara listeleri, alan adının yaşı ve popülerliği ve benzer harflerle karşılaştırır, sitenin güvenlik ayarlarını notlar.",
   "link_label": "Bağlantı veya web sitesi",
   "link_placeholder": "https://example.com/login",
   "link_go": "Bağlantıyı tara",
   "link_hint": "Bağlantı tarayıcınızda asla açılmaz. Chawder'ın sunucusu yalnızca yanıt başlıklarını okur.",
   "link_empty": "Gerçekte nereye gittiğini görmek için bir bağlantı yapıştırın.",
-
   "qr_lede": "QR kodunu açmadan okur, ardından içindeki bağlantıyı, Wi-Fi ağını veya numarayı kontrol eder.",
   "qr_tab_photo": "Fotoğraf",
   "qr_tab_camera": "Kamera",
@@ -331,7 +315,6 @@
   "qr_wifi": "Wi-Fi ağı",
   "qr_pw_hidden": "Var (gösterilmiyor)",
   "qr_text": "Metin",
-
   "file_lede": "Bir dosyanın parmak izini yaklaşık 70 antivirüs motoruyla karşılaştırır, gizlenmiş veya tehlikeli türleri arar.",
   "file_drop": "Bir dosya seçin veya bırakın",
   "file_drop_hint": "4 MB'a kadar olanlar tamamen incelenir. Daha büyük dosyalar parmak iziyle kontrol edilir.",
@@ -352,7 +335,6 @@
   "vt_running": "Analiz hâlâ sürüyor.",
   "vt_still_running": "Hâlâ sürüyor. Bir dakika sonra tekrar kontrol edin.",
   "vt_check_again": "Tekrar kontrol et",
-
   "pw_lede": "Bir parola yazın; özetlerden, parola fonksiyonlarından ve şifrelerden geçişini ve her birinin kırılmasının ne kadar süreceğini izleyin.",
   "pw_label": "Test edilecek parola",
   "pw_show": "Parolayı göster",
@@ -442,7 +424,6 @@
   "pw_wall_word": "Kesikli tuğlalar sızmış bir parola olan \"{word}\" kelimesini oluşturuyor, bu yüzden hiçbir şey taşımıyorlar.",
   "pw_wall_over": "Saldırgan duvarı aşıyor.",
   "pw_wall_held": "Duvar dayanıyor.",
-
   "hidden_lede": "Fotoğraflar konumunuzu, telefon modelinizi ve hatta gizli mesajları taşıyabilir. Onları bulun, kendi mesajınızı gizleyin veya paylaşmadan önce bir fotoğrafı temizleyin.",
   "hidden_tab_inspect": "İncele",
   "hidden_tab_hide": "Mesaj gizle",
@@ -474,7 +455,6 @@
   "hidden_appended": "Bir şey eklenmiş",
   "hidden_appended_body": "Bu görselin sonuna {size} ek veri ({type}) yapıştırılmış.",
   "hidden_extract": "Eklenmiş dosyayı indir",
-
   "ip_lede": "Bir IP adresini kimin işlettiğini, kabaca nerede olduğunu, internete hangi hizmetlerin açık olduğunu ve kara listede olup olmadığını gösterir.",
   "ip_label": "IP adresi veya alan adı",
   "ip_go": "Sorgula",
@@ -485,7 +465,6 @@
   "ip_ports": "Açık portlar",
   "ip_ports_hint": "İnternetteki herkesin ulaşabildiği hizmetler, Shodan'ın son gördüğü haliyle.",
   "ip_cves": "Bilinen güvenlik açıkları",
-
   "face_lede": "Kamerayı bir yüze tutun. Chawder onu yöneticinin kaydettiği kişilerle karşılaştırır.",
   "face_how_title": "Nasıl çalışır",
   "face_how": "Tarayıcınız her yüzü 128 sayıya dönüştürür. Yalnızca bu sayılar Chawder'ın sunucusuna gider ve orada kayıtlı kişilerle karşılaştırılır.",
@@ -502,12 +481,10 @@
   "cam_none": "Kamera bulunamadı.",
   "cam_busy": "Kamera başka bir uygulama tarafından kullanılıyor.",
   "cam_failed": "Kamera başlatılamadı.",
-
   "history_lede": "Bu cihazda yaptığınız taramalar. Burada yalnızca kimlikleri tutulur; sonuçlar sunucudan yüklenir.",
   "history_empty": "Bu cihazda henüz tarama yok.",
   "history_empty_pick": "Tam sonucunu tekrar görmek için bir tarama seçin.",
   "history_clear": "Bu listeyi temizle",
-
   "admin_login_title": "Giriş yap",
   "admin_login_hint": "Yalnızca yönetici için.",
   "admin_username": "Kullanıcı adı",
@@ -568,7 +545,6 @@
   "pivot_domain": "Aynı alan adı",
   "pivot_ip": "Aynı IP adresi",
   "pivot_hash": "Aynı dosya",
-
   "privacy_lede": "Chawder'ın ne gönderdiği, ne sakladığı ve neyi asla tutmadığı.",
   "privacy_scans_t": "Taramalar",
   "privacy_scans": "Her tarama bir kimlikle saklanır; böylece ona geri dönebilir ve yapay zekâya sorabilirsiniz. Tüm taramaları yalnızca yönetici görebilir.",
@@ -582,10 +558,8 @@
   "privacy_ai": "Yapay zekâ yalnızca bulguları görür; e-posta adresleri, telefon numaraları, belirteçler ve bağlantı parametreleri çıkarılır.",
   "privacy_device_t": "Cihazınızda",
   "privacy_device": "Diliniz, ses ayarınız ve kendi taramalarınızın kimlikleri bu tarayıcıda tutulur. Site verilerini temizlemek bunları kaldırır.",
-
   "nf_title": "Burada görülecek bir şey yok",
   "nf_body": "Bu sayfa yok. Araçlar bir tık uzakta.",
-
   "err_no_url": "Bir bağlantı veya web sitesi adı girin.",
   "err_no_qr": "QR kodu bulunamadı. Daha net veya daha yakın bir fotoğraf deneyin.",
   "err_not_image": "Bu dosya Chawder'ın okuyabileceği bir görsel değil.",
@@ -622,5 +596,29 @@
   "err_bad_request": "Bu istek anlaşılamadı.",
   "err_method": "Bu işleme burada izin verilmiyor.",
   "err_http": "Bu istekte bir sorun oluştu.",
-  "err_internal": "Bizim tarafımızda bir sorun oluştu. Tekrar deneyin."
+  "err_internal": "Bizim tarafımızda bir sorun oluştu. Tekrar deneyin.",
+  "sec_summary": "100 üzerinden {score} · {total} korumadan {passed} tanesi",
+  "sec_fix": "Sitenin düzeltebileceği şeyler ({n})",
+  "sec_not_checked": "Kontrol edilmedi: Chawder tehlikeli olduğu bilinen bir siteye asla bağlanmaz.",
+  "domain_title": "Alan adı hakkında",
+  "file_title": "Dosya hakkında",
+  "file_hashes": "Parmak izleri (SHA-256, MD5)",
+  "vt_engines": "Antivirüs motorları",
+  "vt_meter": "{total} motordan {n} tanesi işaretledi. Her çubuk bir motor.",
+  "ask_placeholder": "Bu sonuç hakkında her şeyi sorun…",
+  "ask_send": "Sor",
+  "ask_ai_note": "Bu taramadan yapay zekâ yazdı. Yanılabilir; karar Chawder'ın kontrollerinden gelir.",
+  "ask_q_explain": "Bu sonucu basitçe açıkla",
+  "ask_q_typed": "Şifremi oraya zaten yazdım. Şimdi ne yapmalıyım?",
+  "ask_q_report": "Bu siteyi nasıl bildiririm?",
+  "ask_q_login": "Burada giriş yapmak güvenli mi?",
+  "ask_q_grade": "{g} notu ne anlama geliyor?",
+  "ask_q_next": "Şimdi ne yapmalıyım?",
+  "ask_q_qr": "Bir QR kod nasıl tehlikeli olabilir?",
+  "ask_q_opened": "Bu dosyayı zaten açtım. Şimdi ne yapmalıyım?",
+  "ask_q_file": "Böyle bir dosya yine de tehlikeli olabilir mi?",
+  "ask_q_ip": "IP adresimle beni bulabilirler mi?",
+  "ask_q_ports": "Açık portlar nedir?",
+  "ask_q_hidden": "Fotoğraflarımdaki gizli verileri nasıl silerim?",
+  "f_blocklisted": "Bu bağlantı {source} listesinde."
 }

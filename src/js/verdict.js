@@ -1,5 +1,5 @@
-/* Renders a ScanResult from the Python API: checks timeline, cinematic verdict, findings,
-   the tool-specific panels and the AI explanation. Presentation only: the verdict comes from the server. */
+/* Renders a ScanResult from the Python API: the verdict (with what the checks found), then the tool's main
+   picture beside a narrow column of facts, then one ask bar for the AI. Presentation only: the verdict comes from the server. */
 (function () {
 'use strict';
 const C = window.Chawder, API = window.ChawderApi, { t, esc } = C;
@@ -20,7 +20,11 @@ function vars(evidence) {
   }
   return out;
 }
-C.findingText = f => t(f.message_key, vars(f.evidence));
+C.findingText = f => {
+  const v = vars(f.evidence);
+  if (v.source && C.has('chk_' + v.source)) v.source = t('chk_' + v.source);   // the list's readable name
+  return t(f.message_key, v);
+};
 
 function kv(rows) {
   const dl = el('dl', 'kv');
@@ -39,29 +43,14 @@ function copyBtn(text) {
   b.type = 'button'; b.onclick = () => C.copy(text);
   return b;
 }
-function panel(titleKey, ...children) {
-  const p = el('section', 'panel');
+/* An open section of the results: a heading and its content, no box. */
+function block(titleKey, ...children) {
+  const p = el('section', 'block');
   if (titleKey) p.appendChild(el('h3', null, t(titleKey)));
   children.filter(Boolean).forEach(c => p.appendChild(c));
   return p;
 }
-
-/* ---------- 1. checks timeline ---------- */
-async function timeline(mount, result) {
-  const names = [...new Set([...(result.checks_run || []), ...(result.checks_failed || [])])];
-  if (!names.length) return;
-  const ul = el('ol', 'timeline');
-  ul.setAttribute('aria-label', t('checks_title'));
-  const items = names.map(n => { const li = el('li', null, label('chk_', n)); ul.appendChild(li); return [n, li]; });
-  mount.appendChild(ul);
-  const step = Math.min(220, 900 / items.length);
-  for (const [n, li] of items) {
-    li.className = 'run'; await sleep(step);
-    const failed = (result.checks_failed || []).includes(n);
-    li.className = failed ? 'done fail' : 'done';
-    if (failed) li.textContent = label('chk_', n) + ' · ' + t('chk_failed');
-  }
-}
+function facts(rows) { const dl = kv(rows); dl.classList.add('facts'); return dl; }
 
 /* ---------- 2. the verdict ---------- */
 function verdictCard(result) {
@@ -77,6 +66,16 @@ function verdictCard(result) {
     card.appendChild(row);
   }
   card.appendChild(el('p', 'sub', t('vs_' + result.verdict)));
+  if (result.findings && result.findings.length) {
+    const ul = el('ul', 'found');
+    ul.setAttribute('aria-label', t('findings_title'));
+    for (const f of result.findings) {
+      const li = el('li', 'sev-' + f.severity, C.findingText(f));
+      li.title = t('sev_' + f.severity) + (f.source && f.source !== 'chawder' ? ' · ' + f.source : '');
+      ul.appendChild(li);
+    }
+    card.appendChild(ul);
+  }
   return card;
 }
 function cinema(card, verdict) {
@@ -93,20 +92,6 @@ function cinema(card, verdict) {
     if (!C.reduce) { const s = el('div', 'shock ok'); document.body.appendChild(s); setTimeout(() => s.remove(), 1000); }
   } else if (tone === 'warn') { C.mood('focus'); card.classList.add('wave'); }
   else C.mood('idle');
-}
-
-/* ---------- 3. findings ---------- */
-function findings(result) {
-  if (!result.findings || !result.findings.length) return null;
-  const ul = el('ul', 'findings');
-  for (const f of result.findings) {
-    const li = el('li', 'finding sev-' + f.severity);
-    const box = el('div');
-    box.appendChild(el('p', null, C.findingText(f)));
-    box.appendChild(el('small', null, t('sev_' + f.severity) + (f.source && f.source !== 'chawder' ? ' · ' + f.source : '')));
-    li.appendChild(box); ul.appendChild(li);
-  }
-  return panel('findings_title', ul);
 }
 
 /* ---------- 4. tool panels ---------- */
@@ -186,97 +171,66 @@ function xray(d, verdict) {
       await sleep(180);
     }
   };
-  const p = panel('xray_title', box);
+  const p = block('xray_title', box);
   p.appendChild(el('p', 'hint', marks.size ? t('xray_homoglyph', { n: marks.size }) : t('xray_hint')));
   whenSeen(box, play);
   return p;
 }
-/* Website grade: a dot-grid sweep, one row per check, then the grade letter lands. */
-function sweep(checks, done) {
-  const wrap = el('div', 'sweep'), cv = el('canvas'); wrap.appendChild(cv);
-  wrap.setAttribute('aria-hidden', 'true');
-  const rowH = 36, H = checks.length * rowH + 18;
-  wrap.style.height = H + 'px';
-  const color = c => c.passed === true ? C.pal.mint : c.passed === false ? C.pal.coral : C.pal.faint;
-  const word = c => t(c.passed === true ? 'sw_pass' : c.passed === false ? 'sw_fail' : 'sw_na');
+/* Website security, compact: the grade letter, one square per check (they light up in turn), and the
+   checks it failed folded into one line. */
+function security(site) {
+  const checks = site.checks || [], graded = site.grade != null;
   const name = c => C.has('cs_' + c.id) ? t('cs_' + c.id) : c.id;
-  const rtl = document.documentElement.dir === 'rtl';
-  let t0 = 0, lastRow = -1, raf = 0, finished = false;
-  const frame = now => {
-    const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = r.width;
-    if (cv.width !== Math.round(W * dpr)) { cv.width = W * dpr; cv.height = H * dpr; }
-    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-    const label = Math.min(190, W * 0.42), gridW = W - label - 24, cols = Math.max(8, Math.floor(gridW / 9));
-    const p = C.reduce ? 1 : Math.min(1, (now - t0) / (900 + checks.length * 260));
-    const lx = 12 + p * cols * 9;
-    checks.forEach((c, i) => {
-      const y = 9 + rowH * i + rowH / 2, start = 0.15 + 0.8 * i / checks.length, reached = p >= start;
-      if (reached && i > lastRow) { lastRow = i; C.sound.play(c.passed === false ? 'blip' : 'key'); }
-      for (let k = 0; k < cols; k++) {
-        const px = 12 + k * 9, lit = px < lx && reached, wob = Math.sin(k * 0.35 + i + now / 500) * 0.5 + 0.5;
-        x.globalAlpha = lit ? 0.3 + wob * 0.6 : px < lx ? 0.22 : 0.12;
-        x.fillStyle = lit ? color(c) : C.pal.faint;
-        for (const dy of [-5, 0, 5]) { x.beginPath(); x.arc(rtl ? W - px : px, y + dy, 1.4, 0, 7); x.fill(); }
-      }
-      x.globalAlpha = 1; x.textAlign = rtl ? 'right' : 'left';
-      const tx = rtl ? label : W - label;
-      x.font = '500 12.5px ' + getComputedStyle(document.body).fontFamily; x.fillStyle = reached ? C.pal.ink2 : C.pal.faint;
-      x.fillText(name(c), tx, y - 3);
-      x.font = '500 11px "Geist Mono", monospace'; x.fillStyle = reached ? color(c) : C.pal.dim;
-      x.fillText(reached ? word(c) : '…', tx, y + 12);
-    });
-    if (p < 1) {
-      const sx = rtl ? W - lx : lx, g = x.createLinearGradient(sx + (rtl ? 60 : -60), 0, sx, 0);
-      g.addColorStop(0, C.rgba(C.pal.mint, 0)); g.addColorStop(1, C.rgba(C.pal.mint, .32));
-      x.fillStyle = g; x.fillRect(rtl ? sx : sx - 60, 0, 60, H); x.fillStyle = C.pal.mint; x.fillRect(sx - 1, 0, 2, H);
-    } else if (!finished) { finished = true; done(); }
-    raf = requestAnimationFrame(frame);
-  };
-  new IntersectionObserver(([e]) => { cancelAnimationFrame(raf); if (e.isIntersecting) { if (!t0) t0 = performance.now(); raf = requestAnimationFrame(frame); } }, { threshold: 0.25 }).observe(wrap);
-  return wrap;
-}
-function grade(site) {
-  if (!site) return null;
-  const top = el('div', 'grade');
-  const graded = site.grade != null;
+  const word = c => t(c.passed === true ? 'sw_pass' : c.passed === false ? 'sw_fail' : 'sw_na');
+  const top = el('div', 'sec');
   const letter = el('div', 'grade-letter wait ' + (graded ? 'g-' + site.grade : 'g-na'), graded ? site.grade : '—');
   letter.setAttribute('aria-label', graded ? t('grade_label', { g: site.grade }) : t('grade_na'));
-  const info = el('div');
-  info.appendChild(el('h3', null, t('grade_title')));
-  info.appendChild(el('p', 'hint', graded ? t('grade_score', { score: site.score }) : t('grade_unreachable')));
-  top.append(letter, info);
-  const board = (site.checks || []).length ? sweep(site.checks, () => { letter.classList.remove('wait'); letter.classList.add('land'); C.sound.play(graded && 'AB'.includes(site.grade) ? 'safe' : 'danger'); }) : null;
-  if (!board) letter.classList.remove('wait');
-  const ul = el('ul', 'checks');
-  for (const c of site.checks || []) {
-    if (c.passed === true) continue; // passes are on the board; the list explains what to fix
-    const li = el('li', c.passed === false ? 'fail' : 'na');
-    const box = el('div', null, t(c.message_key));
-    if (c.passed === false) box.appendChild(el('small', null, t(c.tip_key)));
-    if (c.passed == null) box.appendChild(el('small', null, t('check_unknown')));
-    li.appendChild(box); ul.appendChild(li);
+  const passed = checks.filter(c => c.passed === true).length;
+  const sum = el('small', null, graded ? t('sec_summary', { score: site.score, passed, total: checks.length }) : t('grade_unreachable'));
+  const dots = el('ul', 'sec-dots');
+  checks.forEach((c, i) => {
+    const li = el('li', c.passed === true ? 'pass' : c.passed === false ? 'fail' : 'na');
+    li.dataset.n = name(c) + ' · ' + word(c); li.setAttribute('aria-label', li.dataset.n); li.tabIndex = 0;
+    li.style.setProperty('--i', i); dots.appendChild(li);
+  });
+  top.append(letter, sum, dots);
+  const out = block('grade_title', top);
+  const fixes = checks.filter(c => c.passed === false);
+  if (fixes.length) {
+    const det = el('details', 'sec-fix');
+    det.appendChild(el('summary', null, t('sec_fix', { n: fixes.length })));
+    const ul = el('ul');
+    fixes.forEach(c => { const li = el('li'); li.append(el('b', null, name(c)), el('span', null, t(c.tip_key || c.message_key))); ul.appendChild(li); });
+    det.appendChild(ul); out.appendChild(det);
   }
-  const p = panel(null, top, ...(board ? [board] : []), ...(ul.children.length ? [el('h4', 'fix-title', t('grade_fix')), ul] : []));
-  if (site.redirect_limit_reached) p.appendChild(el('p', 'hint', t('grade_redirects')));
-  return p;
+  if (site.redirect_limit_reached) out.appendChild(el('p', 'hint', t('grade_redirects')));
+  whenSeen(top, () => {
+    top.classList.add('go');
+    setTimeout(() => { letter.classList.remove('wait'); letter.classList.add('land'); C.sound.play(graded && 'AB'.includes(site.grade) ? 'safe' : 'danger'); },
+      C.reduce ? 0 : 250 + checks.length * 70);
+  });
+  return out;
 }
-function linkPanels(d, verdict) {
+/* Every tool returns { main, rail }: the main picture on the left, a narrow column of facts on the right. */
+function linkParts(d, verdict) {
   const rows = [['d_real_domain', d.registrable_domain, { ind: true }], ['d_rank', d.rank ? '#' + C.fmtNum(d.rank) : t('d_rank_none')],
     ['d_created', d.domain_created ? C.fmtDate(d.domain_created, { dateStyle: 'medium' }) : null], ['d_registrar', d.registrar],
     ['d_resolves', d.resolves == null ? null : t(d.resolves ? 'yes' : 'no')]];
-  return [xray(d, verdict), grade(d.site_security), panel('details_title', kv(rows))];
+  const sec = d.site_security ? security(d.site_security) : TONE[verdict] === 'bad' ? block('grade_title', el('p', 'hint', t('sec_not_checked'))) : null;
+  return { main: [xray(d, verdict)], rail: [sec, block('domain_title', facts(rows))] };
 }
-function qrPanels(result, opts) {
-  const d = result.details, out = [];
+function qrParts(result, opts) {
+  const d = result.details, main = [], rail = [];
+  if (d.box && opts.image) main.push(outline(opts.image, d.box));
   if (d.destination) {
     const row = el('div', 'target');
     row.append(el('bdi', 'ind', d.destination), copyBtn(d.destination));
-    out.push(panel('qr_destination', row, el('p', 'hint', t('qr_not_opened'))));
-    out.push(...linkPanels(d, result.verdict));
-  } else if (d.payload_type === 'wifi') out.push(panel('qr_wifi', kv([['d_ssid', d.ssid], ['d_security', d.security], ['d_password', t(d.has_password ? 'qr_pw_hidden' : 'no')]])));
-  else if (d.text) out.push(panel('qr_text', el('p', null, d.text)));
-  if (d.box && opts.image) out.unshift(outline(opts.image, d.box));
-  return out;
+    main.push(block('qr_destination', row, el('p', 'hint', t('qr_not_opened'))));
+    const link = linkParts(d, result.verdict);
+    main.push(...link.main); rail.push(...link.rail);
+  } else if (d.payload_type === 'wifi') main.push(block('qr_wifi', facts([['d_ssid', d.ssid], ['d_security', d.security], ['d_password', t(d.has_password ? 'qr_pw_hidden' : 'no')]])));
+  else if (d.text) main.push(block('qr_text', el('p', null, d.text)));
+  return { main, rail };
 }
 function outline(img, box) {
   const wrap = el('div', 'preview');
@@ -287,26 +241,34 @@ function outline(img, box) {
   for (let i = 0; i < box.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](box[i] * scale, box[i + 1] * scale);
   ctx.closePath(); ctx.stroke();
   wrap.appendChild(canvas);
-  return panel('qr_found_here', wrap);
+  return block('qr_found_here', wrap);
 }
-function filePanels(result, opts, mount) {
-  const d = result.details, out = [];
-  out.push(panel('details_title', kv([['d_name', d.name], ['d_size', d.size ? C.fmtBytes(d.size) : null], ['d_type', d.type_guess],
-    ['d_sha256', d.sha256, { ind: true }], ['d_md5', d.md5, { ind: true }]])));
+function fileParts(result, opts, mount) {
+  const d = result.details, main = [];
   if (d.vt) {
     const v = d.vt, total = v.malicious + v.suspicious + v.harmless + v.undetected;
-    const p = panel('vt_title', kv([['vt_malicious', C.fmtNum(v.malicious)], ['vt_suspicious', C.fmtNum(v.suspicious)], ['vt_total', C.fmtNum(total)], ['vt_names', (v.names || []).join(', ')]]));
+    const meter = el('div', 'meter'); meter.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < total; i++) { const b = el('i', i < v.malicious ? 'bad' : i < v.malicious + v.suspicious ? 'warn' : null); b.style.setProperty('--i', i); meter.appendChild(b); }
+    const p = block('vt_engines', meter, el('p', 'hint', t('vt_meter', { n: C.fmtNum(v.malicious + v.suspicious), total: C.fmtNum(total) })));
+    if ((v.names || []).length) p.appendChild(facts([['vt_names', v.names.join(', ')]]));
     if (v.permalink) { const a = el('a', 'btn btn-ghost btn-sm', t('vt_open')); a.href = v.permalink; a.target = '_blank'; a.rel = 'noopener noreferrer'; p.appendChild(a); }
-    out.push(p);
+    whenSeen(meter, () => meter.classList.add('go'));
+    main.push(p);
   }
   if (d.can_submit && opts.file) {
     const btn = el('button', 'btn btn-primary', t('vt_upload'));
     btn.type = 'button';
     btn.onclick = () => submitFile(opts.file, mount, btn);
-    out.push(panel('vt_unknown_title', el('p', 'hint', t('vt_unknown_body')), btn));
+    main.push(block('vt_unknown_title', el('p', 'hint', t('vt_unknown_body')), btn));
   }
-  if (d.analysis_id) out.push(panel(null, el('p', 'hint', t('vt_running'))));
-  return out;
+  if (d.analysis_id) main.push(block(null, el('p', 'hint', t('vt_running'))));
+  const about = block('file_title', facts([['d_name', d.name], ['d_size', d.size ? C.fmtBytes(d.size) : null], ['d_type', d.type_guess]]));
+  if (d.sha256 || d.md5) {
+    const det = el('details', 'sec-fix');
+    det.append(el('summary', null, t('file_hashes')), kv([['d_sha256', d.sha256, { ind: true }], ['d_md5', d.md5, { ind: true }]]));
+    about.appendChild(det);
+  }
+  return { main, rail: [about] };
 }
 async function submitFile(file, mount, btn) {
   const ok = await C.ask('vt_consent_title', 'vt_consent_body', [{ labelKey: 'vt_consent_yes', value: true, primary: true }, { labelKey: 'cancel', value: false }]);
@@ -326,13 +288,10 @@ async function submitFile(file, mount, btn) {
     C.toast(t('vt_still_running'));
   } catch (err) { btn.disabled = false; btn.classList.remove('busy'); C.toast(C.errorText(err)); }
 }
-function hiddenPanels(result, opts) {
-  const d = result.details, out = [], meta = d.metadata || {};
-  if (d.message != null) {
-    const secret = el('p', 'secret', d.message);
-    out.push(panel('hidden_message', secret, copyBtn(d.message)));
-  }
-  if (d.bitplane_png_b64 && opts.image) out.push(lens(opts.image, d.bitplane_png_b64));
+function hiddenParts(result, opts) {
+  const d = result.details, main = [], rail = [], meta = d.metadata || {};
+  if (d.message != null) main.push(block('hidden_message', el('p', 'secret', d.message), copyBtn(d.message)));
+  if (d.bitplane_png_b64 && opts.image) main.push(lens(opts.image, d.bitplane_png_b64));
   if (meta.gps) {
     const { lat, lon } = meta.gps, z = 14;
     const n = 2 ** z, x = Math.floor((lon + 180) / 360 * n), y = Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * n);
@@ -341,15 +300,14 @@ function hiddenPanels(result, opts) {
     img.src = `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
     const info = el('div');
     info.appendChild(el('p', null, t('hidden_gps_body')));
-    const coords = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
-    info.appendChild(el('bdi', 'ind', coords));
+    info.appendChild(el('bdi', 'ind', `${lat.toFixed(5)}, ${lon.toFixed(5)}`));
     const a = el('a', 'btn btn-ghost btn-sm', t('hidden_open_map'));
     a.href = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=16/${lat}/${lon}`; a.target = '_blank'; a.rel = 'noopener noreferrer';
     info.appendChild(el('div', 'row')).appendChild(a);
     row.append(img, info);
-    out.push(panel('hidden_gps', row));
+    main.push(block('hidden_gps', row));
   }
-  out.push(panel('details_title', kv([['d_format', d.format], ['d_dimensions', d.width ? `${d.width} × ${d.height}` : null],
+  rail.push(block('details_title', facts([['d_format', d.format], ['d_dimensions', d.width ? `${d.width} × ${d.height}` : null],
     ['d_device', meta.device], ['d_taken', meta.taken], ['d_sha256', d.sha256, { ind: true }]])));
   if (d.appended && opts.file) {
     const btn = el('button', 'btn btn-primary btn-sm', t('hidden_extract'));
@@ -358,9 +316,9 @@ function hiddenPanels(result, opts) {
       try { const form = new FormData(); form.append('file', opts.file); C.saveBlob('hidden.' + (d.appended.type || 'bin'), await API.download('/api/hidden/extract', form)); }
       catch (err) { C.toast(C.errorText(err)); }
     };
-    out.push(panel('hidden_appended', el('p', 'hint', t('hidden_appended_body', { size: C.fmtBytes(d.appended.size), type: d.appended.type || 'bin' })), btn));
+    rail.push(block('hidden_appended', el('p', 'hint', t('hidden_appended_body', { size: C.fmtBytes(d.appended.size), type: d.appended.type || 'bin' })), btn));
   }
-  return out;
+  return { main, rail };
 }
 /* The lens shows Python's bit-plane image (the lowest bit of every pixel) over the photo. */
 function lens(img, b64) {
@@ -379,47 +337,78 @@ function lens(img, b64) {
   };
   stage.addEventListener('pointermove', e => move(e.clientX, e.clientY));
   requestAnimationFrame(() => { const r = stage.getBoundingClientRect(); move(r.left + r.width / 2, r.top + r.height / 2); });
-  return panel('hidden_lens', stage, el('p', 'hint', t('hidden_lens_hint')));
+  return block('hidden_lens', stage, el('p', 'hint', t('hidden_lens_hint')));
 }
-function ipPanels(result) {
-  const d = result.details, out = [];
-  out.push(panel('ip_network', kv([['d_ip', d.ip, { ind: true }], ['d_resolved_from', d.resolved_from, { ind: true }], ['d_location', [d.city, d.country].filter(Boolean).join(', ')],
-    ['d_isp', d.isp], ['d_asn', d.asn], ['d_network', d.network_name], ['d_hostnames', (d.hostnames || []).slice(0, 5).join(', ')]])));
+function ipParts(result) {
+  const d = result.details, main = [];
   if (d.ports && d.ports.length) {
     const chips = el('div', 'chips');
     d.ports.forEach(p => { const c = el('div', 'xchip'); c.appendChild(el('code', null, String(p))); chips.appendChild(c); });
-    out.push(panel('ip_ports', chips, el('p', 'hint', t('ip_ports_hint'))));
+    main.push(block('ip_ports', chips, el('p', 'hint', t('ip_ports_hint'))));
   }
   if (d.vulns && d.vulns.length) {
     const chips = el('div', 'chips');
     d.vulns.slice(0, 30).forEach(v => { const a = el('a', 'xchip'); a.href = 'https://nvd.nist.gov/vuln/detail/' + encodeURIComponent(v); a.target = '_blank'; a.rel = 'noopener noreferrer'; a.appendChild(el('code', null, v)); chips.appendChild(a); });
-    out.push(panel('ip_cves', chips));
+    main.push(block('ip_cves', chips));
   }
-  return out;
+  const rail = [block('ip_network', facts([['d_ip', d.ip, { ind: true }], ['d_resolved_from', d.resolved_from, { ind: true }], ['d_location', [d.city, d.country].filter(Boolean).join(', ')],
+    ['d_isp', d.isp], ['d_asn', d.asn], ['d_network', d.network_name], ['d_hostnames', (d.hostnames || []).slice(0, 5).join(', ')]]))];
+  return { main, rail };
 }
 
 /* ---------- 5. AI ---------- */
-function aiPanel(result) {
-  const p = panel('ai_title');
-  p.classList.add('ai');
-  const explain = el('button', 'btn btn-primary', t('ai_explain'));
-  explain.type = 'button';
-  const text = el('p', 'ai-text'), src = el('p', 'ai-src');
-  text.setAttribute('aria-live', 'polite');
-  const run = async () => {
-    explain.disabled = true; explain.classList.add('busy');
+/* One ask bar: ready questions that fit the result, a free question box, and the answers under it. "Explain
+   this result" uses the explanation endpoint (which falls back to a template); everything else is a chat. */
+function questions(result) {
+  const tone = TONE[result.verdict], d = result.details || {}, q = ['ask_q_explain'];
+  if (result.kind === 'url' || (result.kind === 'qr' && d.destination)) {
+    if (tone === 'bad') q.push('ask_q_typed', 'ask_q_report');
+    else { q.push('ask_q_login'); if (d.site_security && d.site_security.grade) q.push('ask_q_grade'); q.push('ask_q_next'); }
+  } else if (result.kind === 'qr') q.push('ask_q_qr');
+  else if (result.kind === 'file') q.push(tone === 'bad' ? 'ask_q_opened' : 'ask_q_file', 'ask_q_next');
+  else if (result.kind === 'ip') { q.push('ask_q_ip'); if ((d.ports || []).length) q.push('ask_q_ports'); }
+  else if (result.kind === 'hidden') q.push('ask_q_hidden');
+  return q.map(k => [k, t(k, { g: d.site_security && d.site_security.grade })]);
+}
+function askBar(result) {
+  const box = el('section', 'ask');
+  box.appendChild(el('h3', null, t('ai_ask')));
+  const form = el('form', 'ask-box'), input = el('input');
+  input.maxLength = 500; input.placeholder = t('ask_placeholder'); input.setAttribute('aria-label', t('ask_placeholder'));
+  const send = el('button', 'btn btn-primary btn-sm', t('ask_send')); send.type = 'submit';
+  form.append(input, send);
+  const chips = el('div', 'ask-chips'), thread = el('div', 'ask-thread');
+  thread.setAttribute('aria-live', 'polite');
+  box.append(form, chips, thread);
+  let history = [], busy = false, explained = false;
+  const ask = async (q, explain) => {
+    if (busy) return; busy = true; send.disabled = true; send.classList.add('busy');
+    const turn = el('div', 'ask-turn'), body = el('div', 'ask-a');
+    const ans = el('p', 'ask-text'), note = el('small');
+    body.append(ans, note); ans.appendChild(el('span', 'ask-wait'));
+    turn.append(el('p', 'ask-q', q), el('span', 'ask-mark'), body);
+    thread.appendChild(turn);
     try {
-      const r = await API.post('/api/ai/explain', { public_id: result.public_id, lang: C.lang });
-      text.textContent = r.text; src.textContent = t(r.source === 'ai' ? 'ai_source_ai' : 'ai_source_template');
-      explain.hidden = true;
-    } catch (err) { text.textContent = C.errorText(err); explain.disabled = false; }
-    explain.classList.remove('busy');
+      if (explain) {
+        explained = true;
+        const r = await API.post('/api/ai/explain', { public_id: result.public_id, lang: C.lang });
+        ans.textContent = r.text; note.textContent = t(r.source === 'ai' ? 'ask_ai_note' : 'ai_source_template');
+      } else {
+        const r = await API.post('/api/ai/chat', { question: q, history: history.slice(-10), lang: C.lang, page: document.body.dataset.page, public_id: result.public_id });
+        if (r.source === 'ai') { ans.textContent = r.text; note.textContent = t('ask_ai_note'); history.push({ role: 'user', text: q }, { role: 'model', text: r.text }); }
+        else { ans.textContent = t('ai_unavailable'); turn.classList.add('note'); }
+      }
+    } catch (err) { ans.textContent = C.errorText(err); turn.classList.add('note'); }
+    busy = false; send.disabled = false; send.classList.remove('busy');
   };
-  explain.onclick = run;
-  p.append(explain, text, src);
-  if (result.public_id) p.appendChild(chat({ scanId: result.public_id, titleKey: 'ai_ask' }));
-  p.run = run;
-  return p;
+  questions(result).forEach(([key, text]) => {
+    const b = el('button', 'chip-q', text); b.type = 'button';
+    b.onclick = () => { if (busy) return; b.remove(); ask(text, key === 'ask_q_explain'); };
+    chips.appendChild(b);
+  });
+  form.addEventListener('submit', e => { e.preventDefault(); const q = input.value.trim(); if (!q || busy) return; input.value = ''; ask(q, false); });
+  box.explain = () => { if (explained) return; const b = chips.querySelector('.chip-q'); if (b) b.click(); };
+  return box;
 }
 /* A small chat box. Replies are inserted as text, never as HTML. */
 function chat({ scanId, titleKey, storeKey }) {
@@ -448,26 +437,27 @@ function chat({ scanId, titleKey, storeKey }) {
 C.chat = chat;
 
 /* ---------- entry point ---------- */
-let renderId = 0;
 C.renderResult = async (result, mount, opts = {}) => {
-  const id = ++renderId;
   mount.innerHTML = '';
   mount.classList.add('result');
-  C.mood('scan');
-  await timeline(mount, result);
-  if (id !== renderId) return;
   const card = verdictCard(result);
   mount.appendChild(card);
   cinema(card, result.verdict);
   const d = result.details || {};
-  const extra = result.kind === 'url' ? linkPanels(d, result.verdict) : result.kind === 'qr' ? qrPanels(result, opts) : result.kind === 'file' ? filePanels(result, opts, mount)
-    : result.kind === 'hidden' ? hiddenPanels(result, opts) : result.kind === 'ip' ? ipPanels(result) : [];
-  const parts = [findings(result), ...extra];
-  for (const p of parts.filter(Boolean)) mount.appendChild(p);
+  const parts = result.kind === 'url' ? linkParts(d, result.verdict) : result.kind === 'qr' ? qrParts(result, opts) : result.kind === 'file' ? fileParts(result, opts, mount)
+    : result.kind === 'hidden' ? hiddenParts(result, opts) : result.kind === 'ip' ? ipParts(result) : { main: [], rail: [] };
+  let main = parts.main.filter(Boolean), rail = parts.rail.filter(Boolean);
+  if (!main.length) { main = rail; rail = []; }
+  if (main.length) {
+    const report = el('div', 'report' + (rail.length ? '' : ' solo'));
+    const left = el('div', 'report-main'); main.forEach(p => left.appendChild(p)); report.appendChild(left);
+    if (rail.length) { const right = el('aside', 'report-rail'); rail.forEach(p => right.appendChild(p)); report.appendChild(right); }
+    mount.appendChild(report);
+  }
   if (result.public_id) {
-    const ai = aiPanel(result);
-    mount.appendChild(ai);
-    C.setContextAction({ labelKey: 'ctx_explain', onClick: () => { ai.scrollIntoView({ behavior: C.reduce ? 'auto' : 'smooth', block: 'center' }); if (!ai.querySelector('.btn-primary').hidden) ai.run(); } });
+    const ask = askBar(result);
+    mount.appendChild(ask);
+    C.setContextAction({ labelKey: 'ctx_explain', onClick: () => { ask.scrollIntoView({ behavior: C.reduce ? 'auto' : 'smooth', block: 'center' }); ask.explain(); } });
     C.remember(result);
   }
   C.emit('result', result);

@@ -19,7 +19,6 @@
   "cancel": "Cancel",
   "close": "Close",
   "drop_to_scan": "Drop to scan",
-
   "tool_link": "Link and website scanner",
   "tool_qr": "QR safety scanner",
   "tool_file": "File antivirus",
@@ -34,7 +33,6 @@
   "desc_hidden": "Find GPS, device details and secret messages hidden in photos.",
   "desc_ip": "Who runs an address, where it is and which doors are open.",
   "desc_face": "Match faces from the camera against a private roster.",
-
   "ctx_quick": "Quick scan",
   "ctx_explain": "Explain with AI",
   "ctx_new_link": "Scan another link",
@@ -44,31 +42,26 @@
   "ctx_upload_photo": "Upload a photo",
   "ctx_upload_qr": "Upload a QR photo",
   "ctx_camera": "Open camera",
-
   "palette_placeholder": "Go to a tool, switch language…",
   "palette_quick": "Quick scan",
   "palette_tool": "Tool",
   "palette_lang": "Switch language to",
-
   "boot_1": "the watcher",
   "boot_2": "loading threat feeds",
   "boot_3": "calibrating the eye",
   "boot_4": "connecting to the scanners",
   "boot_5": "ready",
   "boot_skip": "Press any key to skip",
-
   "route_image_title": "What should we check in this image?",
   "route_image_body": "A photo can carry a QR code, or hidden data such as a location or a secret message.",
   "route_qr": "Read the QR code",
   "route_hidden": "Look for hidden data",
   "route_file": "Scan it as a file",
-
   "eye_idle": "WATCHING",
   "eye_focus": "FOCUSED",
   "eye_scan": "SCANNING",
   "eye_danger": "THREAT DETECTED",
   "eye_safe": "NO THREATS DETECTED",
-
   "home_title": "Know what you are about to open.",
   "home_lede": "Paste a link or an IP address, or drop a file or photo. Chawder checks it against live threat feeds and tells you what it found, in plain words.",
   "quick_placeholder": "Paste a link, website or IP address",
@@ -103,7 +96,6 @@
   "globe_drag": "Drag the globe to spin it.",
   "tools_title": "Seven tools, one watcher",
   "tools_lede": "Every result says which checks ran, what they found and what to do next.",
-
   "checks_title": "Checks",
   "chk_failed": "unavailable",
   "chk_phishing_database": "Phishing.Database blocklist",
@@ -124,7 +116,6 @@
   "chk_qr_decode": "Reading the QR code",
   "chk_history_load": "Loading the saved result",
   "chk_scanning": "Scanning",
-
   "v_known_malware": "Malware",
   "v_known_phishing": "Phishing",
   "v_suspicious": "Suspicious",
@@ -142,7 +133,6 @@
   "sev_info": "Information",
   "findings_title": "What we found",
   "details_title": "Details",
-
   "f_bidi_control": "The address contains invisible right-to-left characters that can reverse how it looks.",
   "f_userinfo_at": "Everything before the @ is ignored. \"{shown}\" is only decoration; the real site comes after it.",
   "f_ip_host": "The link points at a bare IP address ({ip}) instead of a name. Real services rarely do this.",
@@ -192,7 +182,6 @@
   "f_known_cves": "{count} known vulnerabilities are reported for this server, for example {sample}.",
   "f_proxy_or_vpn": "This address belongs to a VPN or proxy.",
   "f_hosting_provider": "This is a server in a data centre ({isp}), not a home connection.",
-
   "c_certificate": "Valid HTTPS certificate",
   "c_https_redirect": "HTTP sends visitors to HTTPS",
   "c_hsts": "Browsers are told to always use HTTPS (HSTS)",
@@ -222,7 +211,6 @@
   "grade_na": "Not graded",
   "grade_unreachable": "The website didn't answer, so its security setup can't be graded. The email checks below come from its DNS records.",
   "grade_redirects": "The site redirected too many times, so the checkup stopped early.",
-
   "xray_title": "Link X-ray",
   "xray_hint": "The green part is the real website. Everything else can be chosen by whoever made the link.",
   "xray_homoglyph": "{n} letters highlighted in red come from another alphabet and only look the same.",
@@ -271,7 +259,6 @@
   "part_query": "Query",
   "part_fragment": "Fragment",
   "part_port": "Port",
-
   "d_real_domain": "Real domain",
   "d_rank": "Popularity",
   "d_rank_none": "Not in the top 250,000",
@@ -297,7 +284,6 @@
   "d_ssid": "Network",
   "d_security": "Security",
   "d_password": "Password",
-
   "ai_title": "AI explanation",
   "ai_explain": "Explain with AI",
   "ai_ask": "Ask about this scan",
@@ -309,14 +295,12 @@
   "assist_open": "Ask the security assistant",
   "assist_title": "Security assistant",
   "assist_hello": "Hi. Ask me anything about staying safe online: links, messages, passwords, files or Wi-Fi.",
-
   "link_lede": "Checks a link against phishing blocklists, its domain's age and popularity, look-alike letters, and grades the website's security setup.",
   "link_label": "Link or website",
   "link_placeholder": "https://example.com/login",
   "link_go": "Scan link",
   "link_hint": "The link is never opened in your browser. Chawder's server only reads the response headers.",
   "link_empty": "Paste a link to see where it really goes.",
-
   "qr_lede": "Reads a QR code without opening it, then checks the link, Wi-Fi network or number inside.",
   "qr_tab_photo": "Photo",
   "qr_tab_camera": "Camera",
@@ -331,7 +315,6 @@
   "qr_wifi": "Wi-Fi network",
   "qr_pw_hidden": "Included (not shown)",
   "qr_text": "Text",
-
   "file_lede": "Checks a file's fingerprint against about 70 antivirus engines and looks for disguised or dangerous types.",
   "file_drop": "Choose or drop a file",
   "file_drop_hint": "Up to 4 MB is inspected in full. Bigger files are checked by fingerprint.",
@@ -352,7 +335,6 @@
   "vt_running": "The analysis is still running.",
   "vt_still_running": "Still running. Check again in a minute.",
   "vt_check_again": "Check again",
-
   "pw_lede": "Type a password and watch it go through hashes, password functions and ciphers, with how long each would take to crack.",
   "pw_label": "Password to test",
   "pw_show": "Show password",
@@ -442,7 +424,6 @@
   "pw_wall_word": "The dashed bricks spell \"{word}\", a leaked password, so they hold nothing up.",
   "pw_wall_over": "The attacker climbs over.",
   "pw_wall_held": "The wall holds.",
-
   "hidden_lede": "Photos can carry your location, your phone model and even secret messages. Find them, hide your own, or clean a photo before sharing it.",
   "hidden_tab_inspect": "Inspect",
   "hidden_tab_hide": "Hide a message",
@@ -474,7 +455,6 @@
   "hidden_appended": "Something is attached",
   "hidden_appended_body": "{size} of extra data ({type}) is stuck to the end of this image.",
   "hidden_extract": "Download the attached file",
-
   "ip_lede": "Shows who runs an IP address, roughly where it is, which services are open to the internet and whether it is on a blocklist.",
   "ip_label": "IP address or domain",
   "ip_go": "Look up",
@@ -485,7 +465,6 @@
   "ip_ports": "Open ports",
   "ip_ports_hint": "Services anyone on the internet can reach, as last seen by Shodan.",
   "ip_cves": "Known vulnerabilities",
-
   "face_lede": "Point the camera at a face. Chawder checks it against the people the admin has registered.",
   "face_how_title": "How it works",
   "face_how": "Your browser turns each face into 128 numbers. Only those numbers go to Chawder's server, which compares them with the registered people.",
@@ -502,12 +481,10 @@
   "cam_none": "No camera was found.",
   "cam_busy": "The camera is being used by another app.",
   "cam_failed": "The camera couldn't start.",
-
   "history_lede": "The scans you ran on this device. Only their ids are kept here; results are loaded from the server.",
   "history_empty": "No scans yet on this device.",
   "history_empty_pick": "Choose a scan to see its full result again.",
   "history_clear": "Clear this list",
-
   "admin_login_title": "Sign in",
   "admin_login_hint": "For the administrator only.",
   "admin_username": "Username",
@@ -568,7 +545,6 @@
   "pivot_domain": "Same domain",
   "pivot_ip": "Same IP address",
   "pivot_hash": "Same file",
-
   "privacy_lede": "What Chawder sends, what it stores and what it never keeps.",
   "privacy_scans_t": "Scans",
   "privacy_scans": "Each scan is stored with an id so you can come back to it and ask the AI about it. Only the administrator can browse all scans.",
@@ -582,10 +558,8 @@
   "privacy_ai": "The AI only sees the findings, with email addresses, phone numbers, tokens and link parameters removed.",
   "privacy_device_t": "On your device",
   "privacy_device": "Your language, sound setting and the ids of your own scans are kept in this browser. Clearing the site data removes them.",
-
   "nf_title": "Nothing to see here",
   "nf_body": "This page doesn't exist. The tools are one click away.",
-
   "err_no_url": "Enter a link or a website name.",
   "err_no_qr": "No QR code was found. Try a sharper or closer photo.",
   "err_not_image": "This file isn't an image Chawder can read.",
@@ -622,5 +596,29 @@
   "err_bad_request": "That request wasn't understood.",
   "err_method": "That action isn't allowed here.",
   "err_http": "Something went wrong with that request.",
-  "err_internal": "Something went wrong on our side. Try again."
+  "err_internal": "Something went wrong on our side. Try again.",
+  "sec_summary": "{score} of 100 · {passed} of {total} protections",
+  "sec_fix": "Things the site could fix ({n})",
+  "sec_not_checked": "Not checked: Chawder never contacts a site that is known to be dangerous.",
+  "domain_title": "About the domain",
+  "file_title": "About the file",
+  "file_hashes": "Fingerprints (SHA-256, MD5)",
+  "vt_engines": "Antivirus engines",
+  "vt_meter": "{n} of {total} engines flagged it. Each bar is one engine.",
+  "ask_placeholder": "Ask anything about this result…",
+  "ask_send": "Ask",
+  "ask_ai_note": "Written by AI from this scan. It can be wrong; the verdict comes from Chawder's checks.",
+  "ask_q_explain": "Explain this result simply",
+  "ask_q_typed": "I already typed my password there. What now?",
+  "ask_q_report": "How do I report this site?",
+  "ask_q_login": "Is it safe to log in here?",
+  "ask_q_grade": "What does grade {g} mean?",
+  "ask_q_next": "What should I do next?",
+  "ask_q_qr": "How can a QR code be dangerous?",
+  "ask_q_opened": "I already opened this file. What now?",
+  "ask_q_file": "Can a file like this still be dangerous?",
+  "ask_q_ip": "Can someone find me with my IP address?",
+  "ask_q_ports": "What are open ports?",
+  "ask_q_hidden": "How do I remove hidden data from my photos?",
+  "f_blocklisted": "This link is on the {source}."
 }

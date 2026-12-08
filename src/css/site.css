@@ -329,6 +329,63 @@ textarea.input{min-height:110px;resize:vertical}
 
 /* ---------- results ---------- */
 .result{display:grid;gap:16px}
+/* results: verdict, then the main picture beside a column of facts, then the ask bar. Open sections, no boxes. */
+.verdict .found{list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid var(--line);display:grid;gap:7px}
+.verdict .found li{display:flex;gap:10px;align-items:baseline;font-size:14.5px;color:var(--ink2)}
+.verdict .found li::before{content:"";width:8px;height:8px;flex:none;background:var(--mint);translate:0 -1px}
+.verdict .found li.sev-critical::before,.verdict .found li.sev-high::before{background:var(--coral)}
+.verdict .found li.sev-medium::before{background:var(--amber)}
+.verdict .found li.sev-info::before,.verdict .found li.sev-low::before{background:var(--faint)}
+.report{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:44px;margin-top:24px;align-items:start}
+.report.solo{grid-template-columns:minmax(0,620px)}
+.report-main,.report-rail{display:grid;gap:36px;min-width:0}
+.block>h3{margin:0 0 14px;font-size:15px}
+.block>.hint{margin:10px 0 0}
+.facts{grid-template-columns:auto minmax(0,1fr);gap:9px 16px;font-size:14px}
+.report-rail .facts dd{text-align:end}
+.sec{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center}
+.sec .grade-letter{grid-row:span 2;width:60px;height:60px;border-radius:15px;font-size:40px}
+.sec small{color:var(--mute);font-size:13px}
+.sec-dots{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px}
+.sec-dots li{position:relative;width:14px;height:14px;border-radius:4px;background:var(--faint);opacity:0;transform:scale(.3);outline-offset:2px}
+.sec-dots li.pass{background:var(--mint)}.sec-dots li.fail{background:var(--coral)}
+.sec.go .sec-dots li{animation:dot-in .35s var(--ease) both;animation-delay:calc(var(--i) * 70ms)}
+.sec.go .sec-dots li.na{animation-name:dot-in-na}
+@keyframes dot-in{to{opacity:.9;transform:none}}@keyframes dot-in-na{to{opacity:.4;transform:none}}
+.sec-dots li:hover::after,.sec-dots li:focus-visible::after{content:attr(data-n);position:absolute;bottom:22px;left:50%;translate:-50%;white-space:nowrap;font-size:12px;background:var(--ink);color:var(--bg);padding:3px 9px;border-radius:7px;z-index:3;pointer-events:none}
+.sec-fix{margin-top:14px;font-size:14px}
+.sec-fix summary{cursor:pointer;color:var(--ink2);list-style:none}
+.sec-fix summary::-webkit-details-marker{display:none}
+.sec-fix summary::before{content:"+";display:inline-block;width:16px;color:var(--mute)}.sec-fix[open] summary::before{content:"−"}
+.sec-fix ul{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.sec-fix li{display:grid;gap:2px;color:var(--mute);font-size:13.5px}.sec-fix li b{color:var(--ink);font-weight:500;font-size:14px}
+.sec-fix .kv{margin-top:10px;font-size:13px}
+.meter{display:flex;flex-wrap:wrap;gap:3px;direction:ltr}
+.meter i{width:8px;height:20px;border-radius:2px;background:var(--mint);opacity:0;transform:scaleY(.2)}
+.meter i.bad{background:var(--coral)}.meter i.warn{background:var(--amber)}
+.meter.go i{animation:bar-in .3s var(--ease) both;animation-delay:calc(var(--i) * 12ms)}
+@keyframes bar-in{to{opacity:.75;transform:none}}
+.meter.go i.bad,.meter.go i.warn{animation-name:bar-in-hot}@keyframes bar-in-hot{to{opacity:1;transform:none}}
+.ask{margin-top:24px;padding-top:30px;border-top:1px solid var(--line)}
+.ask>h3{margin:0 0 14px;font-size:15px}
+.ask-box{display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:7px 7px 7px 18px;transition:border-color .2s}
+.ask-box:focus-within{border-color:var(--mint)}
+.ask-box input{flex:1;min-width:0;background:none;border:0;color:var(--ink);font:inherit;outline:none}
+.ask-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip-q{background:none;border:1px solid var(--line2);color:var(--ink2);border-radius:999px;padding:7px 14px;font:13.5px var(--ff);cursor:pointer;transition:border-color .2s,color .2s}
+.chip-q:hover,.chip-q:first-child{border-color:var(--mint);color:var(--mint)}
+.ask-thread{display:grid;gap:24px;margin-top:22px;max-width:72ch}
+.ask-thread:empty{display:none}
+.ask-turn{display:grid;grid-template-columns:26px minmax(0,1fr);gap:6px 12px;animation:fade-up .4s var(--ease) both}
+.ask-q{grid-column:2;margin:0;color:var(--mute);font-size:14px}
+.ask-mark{width:12px;height:12px;margin:6px 0 0 7px;background:var(--mint);border-radius:3px}
+.ask-turn.note .ask-mark{background:var(--amber)}
+.ask-text{margin:0;color:var(--ink2);line-height:1.7;white-space:pre-wrap}
+.ask-a small{display:block;margin-top:8px;color:var(--faint);font-size:12px}
+.ask-wait{display:inline-block;width:42px;height:10px;background:radial-gradient(circle,var(--mute) 2.5px,transparent 3px) 0 50%/14px 10px repeat-x;animation:ask-wait 1s steps(3) infinite}
+@keyframes ask-wait{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes fade-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (max-width:860px){.report{grid-template-columns:minmax(0,1fr);gap:34px}.report-rail .facts dd{text-align:start}}
 .timeline{list-style:none;margin:0;padding:18px 20px;display:grid;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
 .timeline li{display:flex;align-items:center;gap:10px;font-size:14.5px;color:var(--mute);opacity:.35;transition:opacity .25s,color .25s}
 .timeline li.run{opacity:1;color:var(--ink)}
