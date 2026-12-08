@@ -1,6 +1,7 @@
 /* Password encryption lab. Python runs the word-list attack, hashes and encrypts the password with every
-   algorithm and estimates the guesses needed; this page turns that into three live views:
-   the crack race (attackers against a sped-up clock), the word-list replay and the wall of bricks. */
+   algorithm and estimates the guesses needed. The page shows one verdict, then four views: the crack race
+   (attackers against a sped-up clock), the word-list replay, the wall of bricks and a short list of how
+   websites store passwords (four of the hashes and one cipher, so the comparison stays readable). */
 (function () {
 'use strict';
 const C = window.Chawder, API = window.ChawderApi, { $, t } = C;
@@ -21,49 +22,8 @@ C.ready.then(() => {
   const form = $('#pw-form'), pw = $('#pw'), out = $('#out'), btn = form.querySelector('button');
   $('#show').addEventListener('change', e => { pw.type = e.target.checked ? 'text' : 'password'; });
 
-  /* ---------- before the race: the attackers wait at the start while the password builds up ---------- */
-  let pre = null;
-  function preview() {
-    const box = el('section', 'panel pre');
-    box.append(el('h3', '', t('pw_pre_title')), el('p', 'hint', t('pw_pre_hint')));
-    const grid = el('div', 'pre-grid');
-    const start = el('div', 'pre-start');
-    ['laptop', 'gamer', 'rig', 'cloud'].forEach((id, i) => {
-      const row = el('div', 'pre-atk'); row.style.setProperty('--i', i);
-      const car = el('span', 'pre-car'); car.setAttribute('aria-hidden', 'true');
-      row.append(car, el('span', 'pre-name', t('pw_atk_' + id)), el('span', 'pre-track'));
-      start.appendChild(row);
-    });
-    const meter = el('div', 'pre-meter');
-    const count = el('b', 'pre-count', '0'), countL = el('small', '', t('pw_pre_chars'));
-    const bricks = el('div', 'pre-bricks'); bricks.setAttribute('aria-hidden', 'true');
-    const kinds = el('div', 'pre-kinds');
-    const KIND = { lower: /[a-z]/, upper: /[A-Z]/, digit: /[0-9]/, symbol: /[^a-zA-Z0-9]/ };
-    const kindEls = Object.keys(KIND).map(k => { const e = el('span', 'k-' + k, t('pw_wall_' + k)); kinds.appendChild(e); return [k, e]; });
-    meter.append(el('div', 'pre-num', null), bricks, kinds);
-    meter.firstChild.append(count, countL);
-    grid.append(start, meter); box.appendChild(grid);
-    out.innerHTML = ''; out.appendChild(box);
-    let shown = 0;
-    const update = () => {
-      const v = pw.value, chars = [...v].slice(0, 40);
-      count.textContent = C.fmtNum([...v].length);
-      while (bricks.children.length > chars.length) bricks.lastChild.remove();
-      chars.forEach((ch, i) => {
-        const k = Object.keys(KIND).find(k => KIND[k].test(ch));
-        let b = bricks.children[i];
-        if (!b) { b = el('i'); bricks.appendChild(b); if (i >= shown) C.sound.play('key'); }
-        b.className = 'k-' + k;
-      });
-      shown = chars.length;
-      kindEls.forEach(([k, e]) => e.classList.toggle('on', KIND[k].test(v)));
-      box.style.setProperty('--rev', Math.min(1, chars.length / 16));
-    };
-    pw.addEventListener('input', () => { if (pre) pre(); C.emit('pw:typing', [...pw.value].length); });
-    update();
-    return update;
-  }
-  pre = preview();
+  // before the race the scene above shows the attackers waiting; it only needs to know how long the password is
+  pw.addEventListener('input', () => C.emit('pw:typing', [...pw.value].length));
   form.addEventListener('submit', async e => {
     e.preventDefault();
     stopAll();
@@ -74,12 +34,14 @@ C.ready.then(() => {
   });
 
   function render(lab, password) {
-    pre = null;
     out.innerHTML = '';
     const timers = [], frames = [];
     stopAll = () => { timers.forEach(clearTimeout); frames.forEach(cancelAnimationFrame); };
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-    const algos = lab.results.filter(r => r.family !== 'cipher');
+    const SHOWN = ['MD5', 'SHA-256', 'bcrypt', 'Argon2id'];
+    const allAlgos = lab.results.filter(r => r.family !== 'cipher');
+    const algos = allAlgos.filter(r => SHOWN.includes(r.name)).length ? allAlgos.filter(r => SHOWN.includes(r.name)) : allAlgos;
+    const shownResults = [...algos, ...lab.results.filter(r => r.family === 'cipher').slice(0, 1)];
 
     /* ---------- summary and tabs: one view at a time, each starts when first opened ---------- */
     const KEYS = ['race', 'list', 'wall', 'algos'], panes = {}, onOpen = {}, opened = new Set(), tabBtns = {};
@@ -117,7 +79,7 @@ C.ready.then(() => {
 
     /* ---------- 1. the crack race ---------- */
     const race = el('section', 'panel crack');
-    race.append(el('h3', '', t('pw_race2_title')), el('p', 'hint', t('pw_race2_hint')));
+    race.append(el('p', 'hint', t('pw_race2_hint')));
     const pick = el('div', 'chips'); pick.setAttribute('role', 'radiogroup'); pick.setAttribute('aria-label', t('pw_stored_as'));
     const pickLabel = el('span', 'hint', t('pw_stored_as'));
     const top = el('div', 'crack-top'); top.append(pickLabel, pick);
@@ -125,7 +87,7 @@ C.ready.then(() => {
     const clockN = el('b', '', '0'), clockS = el('small', '', t('pw_clock_fast'));
     clock.append(el('small', '', t('pw_clock')), clockN, clockS);
     const lanesBox = el('div', 'atk-lanes');
-    const body = el('div', 'crack-body'); body.append(lanesBox, clock);
+    const body = el('div', 'crack-body'); body.append(clock, lanesBox);
     race.append(top, body); panes.race.appendChild(race);
     let chosen = algos[0];
     algos.forEach(a => {
@@ -185,13 +147,13 @@ C.ready.then(() => {
 
     /* ---------- 2. word list replay  +  3. the wall ---------- */
     const list = el('section', 'panel');
-    list.append(el('h3', '', t('pw_list_title')), el('p', 'hint', t('pw_list_hint', { n: C.fmtNum(lab.attack.list_size) })));
+    list.append(el('p', 'hint', t('pw_list_hint', { n: C.fmtNum(lab.attack.list_size) })));
     const term = el('div', 'wordlist'); term.setAttribute('dir', 'ltr');
     const verdict = el('p', 'wordlist-end'); verdict.setAttribute('aria-live', 'polite');
     list.append(term, verdict);
 
     const wall = el('section', 'panel');
-    wall.append(el('h3', '', t('pw_wall_title')), el('p', 'hint', t('pw_wall_hint')));
+    wall.append(el('p', 'hint', t('pw_wall_hint')));
     const stage = el('div', 'wall'); stage.setAttribute('aria-hidden', 'true');
     const tower = el('div', 'tower'), reachLine = el('div', 'wall-line reach'), realLine = el('div', 'wall-line real');
     reachLine.appendChild(el('span', '', t('pw_wall_reach')));
@@ -258,20 +220,18 @@ C.ready.then(() => {
 
     /* ---------- 4. every algorithm, as before ---------- */
     const head = el('section', 'panel');
-    head.append(el('h3', '', t('pw_race_title')), el('p', 'hint', t('pw_race_hint', { length: lab.length, charset: lab.charset })));
+    head.append(el('p', 'hint', t('pw_race_hint', { length: lab.length, charset: lab.charset })));
     const algoBox = el('div', 'race'); head.appendChild(algoBox); panes.algos.appendChild(head);
-    const logs = lab.results.map(r => r.crack_seconds == null ? 0 : Math.log10(Math.max(1, r.crack_seconds)));
+    const logs = shownResults.map(r => r.crack_seconds == null ? 0 : Math.log10(Math.max(1, r.crack_seconds)));
     const max = Math.max(12, ...logs), bars = [];
-    lab.results.forEach((r, i) => {
+    shownResults.forEach((r, i) => {
       const lane = el('div', 'lane');
       const name = el('div');
-      name.append(el('b', '', r.name), el('small', '', t('pw_family_' + r.family) + (r.salted && r.family !== 'cipher' ? ' · ' + t('pw_salted') : '') + ' · ' + C.fmtNum(Math.round(r.millis * 10) / 10) + ' ms'));
+      name.append(el('b', '', r.name), el('small', '', t('pw_family_' + r.family)));
       const track = el('div', 'track'), bar = el('div', 'bar');
-      track.append(bar, el('span', 'time', r.family === 'cipher' ? t('pw_reversible') : human(r.crack_seconds)));
-      const outp = el('div', 'out');
-      if (r.family === 'cipher') outp.appendChild(el('small', '', t('pw_cipher_label')));
-      outp.appendChild(el('code', '', r.output.length > 120 ? r.output.slice(0, 117) + '…' : r.output));
-      lane.append(name, track, outp);
+      track.appendChild(bar);
+      const outp = el('code', 'out', r.output); outp.title = r.output;
+      lane.append(name, track, el('span', 'time', r.family === 'cipher' ? t('pw_reversible') : human(r.crack_seconds)), outp);
       const weak = r.crack_seconds != null && r.crack_seconds < DAY;
       if (weak) lane.classList.add('weak');
       if (r.family === 'cipher') {
@@ -293,7 +253,7 @@ C.ready.then(() => {
         .finished.then(() => { if (weak) lane.classList.add('shatter'); }));
     });
     onOpen.algos = () => bars.forEach(f => f());
-    const advice = el('section', 'panel');
+    const advice = el('section', 'panel lesson');
     advice.append(el('h3', '', t('pw_lesson_title')), el('p', '', t('pw_lesson')));
     panes.algos.appendChild(advice);
 

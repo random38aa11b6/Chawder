@@ -452,54 +452,32 @@ body.glitch main{animation:glitch .38s steps(2) 2}
 .secret{font:600 clamp(20px,2.6vw,28px)/1.3 var(--ff);color:var(--mint);text-shadow:0 0 18px rgba(112,216,167,.6),0 0 2px var(--mint);padding:16px 18px;background:var(--deep);border-radius:12px;border:1px solid rgba(112,216,167,.35);overflow-wrap:anywhere}
 
 /* password lab: before the race */
-.pre-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:center;margin-top:6px}
-@media (max-width:760px){.pre-grid{grid-template-columns:minmax(0,1fr)}}
-.pre-start{display:grid;gap:10px}
-.pre-atk{display:grid;grid-template-columns:30px 112px minmax(0,1fr);gap:10px;align-items:center}
-.pre-name{font-size:14px;color:var(--ink2)}
-.pre-track{height:2px;background:repeating-linear-gradient(90deg,var(--line2) 0 6px,transparent 6px 12px);position:relative}
-.pre-track::after{content:"";position:absolute;inset-inline-end:0;top:-9px;width:12px;height:20px;background:conic-gradient(var(--ink2) 25%,var(--deep) 0 50%,var(--ink2) 0 75%,var(--deep) 0) 0 0/6px 6px;border-radius:2px;opacity:.6}
-.pre-car{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,var(--amber) 0 2px,transparent 2.5px) 0 0/6.5px 6.5px;box-shadow:0 0 0 1px rgba(255,181,71,.35);animation:rev calc(.9s - var(--rev,0)*.6s) ease-in-out infinite;animation-delay:calc(var(--i)*-.17s)}
-@keyframes rev{0%,100%{transform:translateX(0)}35%{transform:translateX(3px) scale(1.04)}70%{transform:translateX(-1px)}}
-.pre-meter{background:var(--deep);border-radius:var(--r-sm);padding:16px}
-.pre-num{display:flex;align-items:baseline;gap:10px}
-.pre-count{font:900 46px/1 var(--dot);color:var(--amber)}
-.pre-num small{color:var(--mute)}
-.pre-bricks{display:flex;flex-wrap:wrap;gap:4px;min-height:52px;align-content:flex-start;margin:14px 0}
-.pre-bricks:empty::before{content:"";flex:1;height:22px;border:1.5px dashed var(--line2);border-radius:5px}
-.pre-bricks i{width:22px;height:22px;border-radius:4px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.14);animation:brick-pop .3s var(--ease)}
-@keyframes brick-pop{from{transform:translateY(-14px) scale(.6);opacity:0}}
-.pre-bricks .k-lower{background:var(--slate)}.pre-bricks .k-upper{background:var(--blue)}.pre-bricks .k-digit{background:var(--amber)}.pre-bricks .k-symbol{background:var(--mint-fill)}
-.pre-kinds{display:flex;flex-wrap:wrap;gap:6px}
-.pre-kinds span{font-size:12.5px;padding:3px 10px;border-radius:99px;border:1px solid var(--line2);color:var(--faint);transition:color .3s,border-color .3s,background .3s}
-.pre-kinds span.on{color:var(--ink)}
-.pre-kinds .k-lower.on{border-color:var(--slate);background:color-mix(in srgb,var(--slate) 30%,transparent)}.pre-kinds .k-upper.on{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 14%,transparent)}
-.pre-kinds .k-digit.on{border-color:var(--amber);background:var(--amber-bg)}.pre-kinds .k-symbol.on{border-color:var(--mint);background:var(--mint-bg)}
 /* password lab: summary and tabs */
-.lab-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;border-inline-start:4px solid var(--c,var(--line2))}
+/* password lab results: one open verdict, a row of three facts, then one view at a time. No nested boxes. */
+.lab-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:end;padding:6px 0 26px;border-bottom:1px solid var(--line)}
 .lab-summary.s-bad{--c:var(--coral)}.lab-summary.s-warn{--c:var(--amber)}.lab-summary.s-ok{--c:var(--mint)}
 .lab-summary small{display:block;color:var(--mute);font-size:13px}
-.lab-summary>div>b{display:block;font-size:clamp(22px,3vw,30px);line-height:1.15;margin:4px 0 6px;color:var(--c)}
-.lab-summary .hint{margin:0}
-.lab-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,150px));gap:8px}
-.lab-tile{display:grid;gap:4px;text-align:start;background:var(--deep);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;cursor:pointer;color:var(--ink);transition:border-color .2s,transform .2s}
-.lab-tile:hover{border-color:var(--line2);transform:translateY(-2px)}
-.lab-tile small{font-size:12px;color:var(--mute)}.lab-tile b{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.lab-summary>div>b{display:block;font-size:clamp(30px,4.4vw,48px);line-height:1.08;letter-spacing:-.02em;margin:6px 0 10px;color:var(--c);text-wrap:balance}
+.lab-summary .hint{margin:0;max-width:52ch}
+.lab-tiles{display:grid;grid-template-columns:repeat(3,auto)}
+.lab-tile{display:grid;gap:4px;text-align:start;background:none;border:0;border-inline-start:1px solid var(--line);padding:2px 20px;cursor:pointer;color:var(--ink);transition:opacity .2s}
+.lab-tile:hover{opacity:.75}
+.lab-tile small{font-size:12.5px;color:var(--mute);white-space:nowrap}.lab-tile b{font-size:15px;font-weight:600;white-space:nowrap}
 .lab-tile.t-bad b{color:var(--coral)}.lab-tile.t-ok b{color:var(--mint)}
-@media (max-width:900px){.lab-summary{grid-template-columns:minmax(0,1fr)}.lab-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:520px){.lab-tiles{grid-template-columns:minmax(0,1fr)}}
-.lab-tabs{margin:16px 0 14px;position:sticky;top:76px;z-index:5}
-.head-hide .lab-tabs{top:12px}
-@media (max-width:560px){.head-hide .lab-tabs{top:12px}}
+@media (max-width:900px){.lab-summary{grid-template-columns:minmax(0,1fr);gap:18px}.lab-tile:first-child{border:0;padding-inline-start:0}}
+@media (max-width:560px){.lab-tiles{grid-template-columns:minmax(0,1fr);gap:12px}.lab-tile{border:0;padding:0}.lab-tile b{white-space:normal}}
+.lab-tabs{margin:26px 0 22px;display:inline-flex;flex-wrap:wrap}
 .lab-tabs button{white-space:nowrap}
-@media (max-width:600px){.lab-tabs{overflow-x:auto}.lab-tabs button{flex:none}}
+@media (max-width:560px){.lab-tabs{display:grid;grid-template-columns:1fr 1fr;width:100%}}
+.lab-pane>.panel{background:none;border:0;padding:0}
+.lab-pane>.panel>.hint:first-child{margin:0 0 16px;max-width:64ch}
+.lab-pane>.panel+.panel{margin-top:34px}
+.lab-pane>.panel.lesson{padding-top:26px;border-top:1px solid var(--line)}
 .lab-pane{animation:pane-in .35s var(--ease)}
 @keyframes pane-in{from{opacity:0;transform:translateY(8px)}}
 .lab-pane>.panel+.panel{margin-top:16px}
 /* encrypted text stands out from hashes */
-.lane.cipher .out{display:grid;gap:3px;background:var(--blue-bg);border:1px solid var(--blue-line);border-inline-start:3px solid var(--blue);border-radius:8px;padding:8px 10px}
-.lane.cipher .out small{font:600 11.5px var(--ff);color:var(--blue)}
-.lane.cipher .out code{color:var(--blue-ink);font-size:13px}
+.lane.cipher .out{color:var(--blue-ink)}
 .lane .out code{font:inherit}
 /* password lab: crack race */
 .crack-top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 16px}
@@ -507,14 +485,14 @@ body.glitch main{animation:glitch .38s steps(2) 2}
 .chip{font:500 13px var(--mono);color:var(--mute);background:var(--deep);border:1px solid var(--line2);border-radius:99px;padding:6px 12px;min-height:34px;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
 .chip:hover{color:var(--ink)}
 .chip[aria-checked="true"]{color:var(--mint-ink);background:var(--mint-fill);border-color:var(--mint-fill)}
-.crack-body{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:18px;align-items:start}
-.clock{background:var(--deep);border:1px solid var(--line);border-radius:var(--r-sm);padding:14px;text-align:center}
-.clock small{display:block;color:var(--mute);font-size:12.5px}
-.clock b{display:block;font:900 clamp(22px,3vw,30px)/1.1 var(--dot);color:var(--amber);margin:8px 0;overflow-wrap:anywhere}
+.crack-body{display:grid;gap:8px}
+.clock{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:4px 0 10px}
+.clock small{color:var(--mute);font-size:13px}
+.clock b{font:900 clamp(26px,3.4vw,38px)/1.1 var(--dot);color:var(--amber);white-space:nowrap;order:-1;flex-basis:100%}
 .atk{display:grid;grid-template-columns:130px minmax(0,1fr) 150px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .atk:first-child{border-top:0}
 .atk .who b{font-weight:600;font-size:14.5px}.atk .who small{display:block;color:var(--faint);font-size:12.5px}
-.atk-track{position:relative;height:34px;background:var(--deep);border-radius:8px;overflow:hidden}
+.atk-track{position:relative;height:30px;background:var(--hover-row);border-radius:8px;overflow:hidden}
 .atk-fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,rgba(255,181,71,.06),rgba(255,181,71,.3));border-right:2px solid var(--amber)}
 [dir=rtl] .atk-fill{inset:0 0 0 auto;border-right:0;border-left:2px solid var(--amber);background:linear-gradient(270deg,rgba(255,181,71,.06),rgba(255,181,71,.3))}
 .atk-stream{position:absolute;inset:0;display:flex;align-items:center;padding:0 10px;font:12.5px var(--mono);color:var(--faint);white-space:nowrap;overflow:hidden}
@@ -525,7 +503,7 @@ body.glitch main{animation:glitch .38s steps(2) 2}
 @keyframes atk-hit{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
 .atk.held .atk-fill{border-color:var(--mint);background:linear-gradient(90deg,rgba(112,216,167,.04),rgba(112,216,167,.18))}
 .atk.held .atk-res{color:var(--mint)}
-@media (max-width:700px){.crack-body{grid-template-columns:1fr}.clock{order:-1}.atk{grid-template-columns:minmax(0,1fr) auto}.atk-track{grid-column:1/-1;order:3}}
+@media (max-width:700px){.atk{grid-template-columns:minmax(0,1fr) auto}.atk-track{grid-column:1/-1;order:3}}
 @media (max-width:520px){.atk{grid-template-columns:minmax(0,1fr);gap:8px}.atk-res{order:4;text-align:start}.atk .who b,.atk .who small{display:inline}.atk .who small{margin-inline-start:8px}}
 /* password lab: word list and wall */
 .wordlist{background:var(--deep);border-radius:var(--r-sm);padding:12px 14px;height:220px;overflow:hidden;font:12.5px/1.75 var(--mono);text-align:left}
@@ -557,20 +535,23 @@ body.glitch main{animation:glitch .38s steps(2) 2}
 @media (prefers-reduced-motion:reduce){.atk.got,.tower i,.wordlist>div{animation:none}.wall-line{transition:none}}
 /* password race */
 .race{display:grid;gap:14px}
-.lane{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center}
+.race{gap:0}
+.lane{display:grid;grid-template-columns:150px minmax(0,1fr) 190px;gap:4px 18px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.lane:first-child{border-top:0}
 .lane b{font-weight:600;font-size:15px}
 .lane small{display:block;color:var(--faint);font-size:12.5px}
-.track{position:relative;height:38px;background:var(--deep);border-radius:10px;border:1px solid var(--line);overflow:hidden}
+.track{position:relative;height:10px;background:var(--hover-row);border-radius:99px;overflow:hidden}
 .bar{position:absolute;inset-block:0;inset-inline-start:0;width:0;background:repeating-linear-gradient(90deg,var(--mint) 0 6px,transparent 6px 8px);opacity:.85}
 .lane.weak .bar{background:repeating-linear-gradient(90deg,var(--coral) 0 6px,transparent 6px 8px)}
-.track .time{position:absolute;inset-inline-end:12px;top:50%;translate:0 -50%;font:700 15px var(--dot);white-space:nowrap}
+.lane .time{font:700 16px var(--dot);white-space:nowrap;text-align:end}
+.lane.cipher .time{font:500 13px var(--ff);color:var(--blue)}
 .lane.weak .time{color:var(--coral)}
 .lane.shatter .track{animation:shatter .6s steps(3) both}
 @keyframes shatter{30%{transform:translateX(-5px) rotate(-.6deg)}60%{transform:translateX(4px) rotate(.5deg)}100%{transform:none;border-color:var(--coral)}}
-.lane .lane-note{grid-column:2}
-.lane .out{grid-column:2;font:12.5px var(--mono);color:var(--faint);overflow-wrap:anywhere;direction:ltr;text-align:left}
-@media (max-width:600px){.lane{grid-template-columns:1fr}.lane .out,.lane .cipher-row,.lane .lane-note{grid-column:1}}
-.cipher-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;grid-column:2}
+.lane .lane-note{grid-column:2/-1;margin:0}
+.lane .out{grid-column:2/-1;font:12.5px var(--mono);color:var(--faint);direction:ltr;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:600px){.lane{grid-template-columns:minmax(0,1fr) auto}.lane .track{grid-column:1/-1;order:3}.lane .out,.lane .cipher-row,.lane .lane-note{grid-column:1/-1;order:4}}
+.cipher-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;grid-column:2/-1}
 
 /* face HUD */
 .stage{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:4/3;border:1px solid var(--line2)}
