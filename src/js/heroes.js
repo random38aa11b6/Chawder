@@ -12,7 +12,7 @@
 (function () {
 'use strict';
 const C = window.Chawder, { t } = C;
-const P = C.pal;   // light/dark palette, read live every frame
+const P = C.palDark;   // heroes are dark screens in both themes
 const MONO = '500 13px "Geist Mono", ui-monospace, monospace', SANS = '500 12.5px Geist, Vazirmatn, system-ui, sans-serif';
 const TONE = { no_threats_detected: 'ok', suspicious: 'warn', known_phishing: 'bad', known_malware: 'bad', incomplete: 'na' };
 const INK = { get ok() { return P.mint; }, get warn() { return P.amber; }, get bad() { return P.coral; }, get na() { return P.mute; } };
