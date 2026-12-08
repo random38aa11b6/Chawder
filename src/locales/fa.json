@@ -622,5 +622,8 @@
   "ask_q_hidden": "چطور داده‌های پنهان را از عکس‌هایم پاک کنم؟",
   "f_blocklisted": "این پیوند در {source} ثبت شده است.",
   "hidden_change": "عکس دیگری انتخاب کنید",
-  "hidden_pw_toggle": "پیام با رمز قفل شده است؟"
+  "hidden_pw_toggle": "پیام با رمز قفل شده است؟",
+  "nav_menu": "منو",
+  "menu_language": "زبان",
+  "menu_dark": "حالت تیره"
 }

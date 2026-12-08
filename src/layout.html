@@ -44,7 +44,6 @@
 <header class="top">
   <div class="top-in">
     <a class="logo" href="/" aria-label="Chawder home"><img class="logo-dark" src="/assets/logo.png" alt="چاودێر" width="486" height="133"><img class="logo-light" src="/assets/logo-light.png" alt="چاودێر" width="486" height="133"></a>
-    <canvas class="mini-eye" aria-hidden="true"></canvas>
     <nav class="nav" id="nav" aria-label="Main">
       <a class="nav-link" href="/" data-nav="home"><svg><use href="#i-home"/></svg><span data-i18n="nav_home">Home</span></a>
       <div class="menu">
@@ -59,18 +58,22 @@
           <a href="/face" data-tool="face"><svg class="glyph" width="24" height="24"><use href="#i-face"/></svg><span><b data-i18n="tool_face">Face check</b><small data-i18n="desc_face"></small></span></a>
         </div>
       </div>
-      <a class="nav-link" href="/history" data-nav="history"><svg><use href="#i-history"/></svg><span data-i18n="nav_history">History</span></a>
       <a class="nav-link" href="/admin" data-nav="admin" hidden><svg><use href="#i-shield"/></svg><span class="admin-name" data-i18n="nav_admin">Admin</span></a>
     </nav>
     <div class="top-right">
       <button class="btn btn-primary btn-sm ctx-btn" type="button" hidden><svg class="glyph" width="17" height="17"><use href="#i-spark"/></svg><span></span></button>
-      <div class="lang">
-        <button class="lang-pill" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Language"><svg><use href="#i-lang"/></svg><b>English</b></button>
-        <ul class="lang-pop" role="listbox" tabindex="-1" hidden></ul>
+      <div class="more">
+        <button class="icon-btn burger" type="button" aria-expanded="false" aria-controls="siteMenu" data-i18n-title="nav_menu" title="Menu"><svg><use href="#i-menu"/></svg></button>
+        <div class="more-panel" id="siteMenu" hidden>
+          <a class="more-row" href="/history" data-nav="history"><svg><use href="#i-history"/></svg><span data-i18n="nav_history">History</span></a>
+          <hr>
+          <p class="more-title"><svg><use href="#i-lang"/></svg><span data-i18n="menu_language">Language</span></p>
+          <div class="lang-list"></div>
+          <hr>
+          <button class="more-row theme-btn" type="button" role="switch" aria-checked="false"><svg><use href="#i-moon"/></svg><span data-i18n="menu_dark">Dark mode</span><i class="switch" aria-hidden="true"></i></button>
+          <button class="more-row sound-btn" type="button" role="switch" aria-checked="false"><svg><use href="#i-sound"/></svg><span data-i18n="sound_toggle">Sound effects</span><i class="switch" aria-hidden="true"></i></button>
+        </div>
       </div>
-      <button class="icon-btn theme-btn" type="button" data-i18n-title="theme_toggle" title="Light or dark"><svg><use href="#i-sun"/></svg></button>
-      <button class="icon-btn sound-btn" type="button" aria-pressed="false" data-i18n-title="sound_toggle" title="Sound"><svg><use href="#i-mute"/></svg></button>
-      <button class="icon-btn burger" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><svg><use href="#i-menu"/></svg></button>
     </div>
   </div>
 </header>

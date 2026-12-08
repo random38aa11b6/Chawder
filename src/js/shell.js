@@ -23,14 +23,15 @@ menuBtn.addEventListener('click', e => {
   const open = menuBtn.getAttribute('aria-expanded') !== 'true';
   menuBtn.setAttribute('aria-expanded', String(open)); menuPanel.hidden = !open;
 });
-const burger = $('.burger'), nav = $('#nav');
-const toggleNav = open => { if (open !== nav.classList.contains('open')) tone(open ? 'open' : 'close'); burger.setAttribute('aria-expanded', String(open)); nav.classList.toggle('open', open); };
-burger.addEventListener('click', () => toggleNav(!nav.classList.contains('open')));
+/* the site menu (≡): history, language, light or dark, sound */
+const burger = $('.burger'), more = $('#siteMenu');
+const toggleMore = open => { if (open === !more.hidden) return; tone(open ? 'open' : 'close'); more.hidden = !open; burger.setAttribute('aria-expanded', String(open)); };
+burger.addEventListener('click', e => { e.stopPropagation(); toggleMore(more.hidden); });
 document.addEventListener('click', e => {
   if (!e.target.closest('.menu')) closeMenu();
-  if (!e.target.closest('.lang')) closeLang();
+  if (!e.target.closest('.more')) toggleMore(false);
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); toggleNav(false); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); if (!more.hidden) { toggleMore(false); burger.focus(); } } });
 /* Only ask who is signed in when this browser has signed in before; visitors never trigger a 401. */
 // The Admin link stays out of sight; it appears only for someone already signed in as an admin.
 if (C.store.get('chawder.admin', false)) window.ChawderApi.get('/api/admin/me').then(me => { if (me) { const el = $('.admin-name'); el.removeAttribute('data-i18n'); el.textContent = me.username; el.closest('a').hidden = false; } }).catch(() => C.store.set('chawder.admin', false));
@@ -49,36 +50,19 @@ C.setContextAction = action => {
 };
 C.on('lang', () => { if (ctxKey) { ctx.querySelector('span').textContent = t(ctxKey); ctx.title = t(ctxKey); } });
 
-/* ---------- language picker ---------- */
-const pill = $('.lang-pill'), pop = $('.lang-pop');
-const codes = Object.keys(C.LANGS);
-let active = 0;
+/* ---------- language picker (inside the site menu) ---------- */
+const langList = $('.lang-list'), codes = Object.keys(C.LANGS);
 function renderLang() {
-  pill.querySelector('b').textContent = C.LANGS[C.lang];
-  pop.innerHTML = '';
-  codes.forEach((code, i) => {
-    const li = document.createElement('li');
-    li.setAttribute('role', 'option'); li.id = 'lang-' + code; li.dataset.code = code;
-    li.setAttribute('aria-selected', String(code === C.lang));
-    li.lang = code; li.dir = C.RTL.has(code) ? 'rtl' : 'ltr';
-    li.innerHTML = `<b></b><span>${code.toUpperCase()}</span>`;
-    li.querySelector('b').textContent = C.LANGS[code];
-    li.classList.toggle('active', i === active);
-    li.addEventListener('click', () => choose(code));
-    pop.appendChild(li);
+  langList.innerHTML = '';
+  codes.forEach(code => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'lang-opt'; b.lang = code; b.dir = C.RTL.has(code) ? 'rtl' : 'ltr';
+    b.setAttribute('aria-pressed', String(code === C.lang)); b.textContent = C.LANGS[code];
+    b.addEventListener('click', () => { if (code !== C.lang) C.setLang(code); });
+    langList.appendChild(b);
   });
-  pop.setAttribute('aria-activedescendant', 'lang-' + codes[active]);
 }
-function openLang() { tone('open'); active = codes.indexOf(C.lang); renderLang(); pop.hidden = false; pill.setAttribute('aria-expanded', 'true'); pop.focus(); }
-function closeLang() { if (pop.hidden) return; tone('close'); pop.hidden = true; pill.setAttribute('aria-expanded', 'false'); }
-function choose(code) { closeLang(); pill.focus(); C.setLang(code); }
-pill.addEventListener('click', e => { e.stopPropagation(); pop.hidden ? openLang() : closeLang(); });
-pop.addEventListener('keydown', e => {
-  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); active = (active + (e.key === 'ArrowDown' ? 1 : codes.length - 1)) % codes.length; renderLang(); }
-  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(codes[active]); }
-  else if (e.key === 'Escape') { closeLang(); pill.focus(); }
-  else if (e.key === 'Tab') closeLang();
-});
+renderLang();
 C.on('lang', renderLang);
 
 /* ---------- routing: what to do with pasted text or a dropped file ---------- */
@@ -208,7 +192,7 @@ C.palette = palette;
    Browsers only allow audio after the visitor's first click or key press, so the engine is created then. */
 /* light / dark: the button shows what you will switch to */
 const themeBtn = $('.theme-btn');
-const renderTheme = () => { if (themeBtn) themeBtn.querySelector('use').setAttribute('href', C.theme() === 'light' ? '#i-moon' : '#i-sun'); };
+const renderTheme = () => { if (themeBtn) themeBtn.setAttribute('aria-checked', String(C.theme() !== 'light')); };
 renderTheme(); C.on('theme', renderTheme);
 if (themeBtn) themeBtn.addEventListener('click', () => {
   const next = C.theme() === 'light' ? 'dark' : 'light';
@@ -218,7 +202,7 @@ if (themeBtn) themeBtn.addEventListener('click', () => {
 });
 const soundBtn = $('.sound-btn');
 let soundOn = store.get('chawder.sound', true), audio = null, master = null, noise = null;
-const renderSound = () => { soundBtn.setAttribute('aria-pressed', String(soundOn)); soundBtn.querySelector('use').setAttribute('href', soundOn ? '#i-sound' : '#i-mute'); };
+const renderSound = () => { soundBtn.setAttribute('aria-checked', String(soundOn)); soundBtn.querySelector('use').setAttribute('href', soundOn ? '#i-sound' : '#i-mute'); };
 renderSound();
 function engine() {
   if (audio) { if (audio.state === 'suspended') audio.resume(); return audio; }
@@ -273,17 +257,17 @@ soundBtn.addEventListener('click', () => { soundOn = !soundOn; store.set('chawde
 let hoverEl = null;
 document.addEventListener('pointerover', e => {
   if (e.pointerType !== 'mouse') return;
-  const hit = e.target.closest && e.target.closest('.btn,.tool-card,.icon-btn,.nav a,.lang-pill');
+  const hit = e.target.closest && e.target.closest('.btn,.tool-card,.icon-btn,.nav a,.more-row,.lang-opt');
   if (hit && hit !== hoverEl) tone('hover'); hoverEl = hit;
 });
-document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.btn,.icon-btn,.tool-card,.lang-pop li,.nav a')) tone('click'); }, true);
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.btn,.icon-btn,.tool-card,.lang-opt,.more-row,.nav a')) tone('click'); }, true);
 addEventListener('chawder:mood', e => tone(e.detail));
 
 /* ---------- header tucks away on scroll down (on the home page the small eye takes the logo's corner, see fx.js) ---------- */
 {
   const top = $('.top');
   let lastY = scrollY, hidden = false;
-  const busy = () => (menuPanel && !menuPanel.hidden) || (nav && nav.classList.contains('open')) || top.contains(document.activeElement);
+  const busy = () => (menuPanel && !menuPanel.hidden) || (more && !more.hidden) || top.contains(document.activeElement);
   const set = h => {
     if (h === hidden) return;
     hidden = h; document.body.classList.toggle('head-hide', h); C.emit('head', h);

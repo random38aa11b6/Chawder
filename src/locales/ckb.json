@@ -622,5 +622,8 @@
   "ask_q_hidden": "چۆن داتای شاراوە لە وێنەکانم لابەرم؟",
   "f_blocklisted": "ئەم بەستەرە لە {source} دایە.",
   "hidden_change": "وێنەیەکی تر هەڵبژێرە",
-  "hidden_pw_toggle": "پەیامەکە بە وشەی نهێنی داخراوە؟"
+  "hidden_pw_toggle": "پەیامەکە بە وشەی نهێنی داخراوە؟",
+  "nav_menu": "لیست",
+  "menu_language": "زمان",
+  "menu_dark": "دۆخی تاریک"
 }

@@ -103,8 +103,12 @@ function globe(origin) {
   const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = c.clientWidth; H = c.clientHeight; c.width = W * dpr; c.height = H * dpr; };
   size(); new ResizeObserver(size).observe(c);
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { rootMargin: '200px' }).observe(stage);
-  const measure = () => { const r = stage.getBoundingClientRect(), run = r.height - innerHeight; target = C.reduce ? 1 : clamp(-r.top / (run || 1)); };
-  addEventListener('scroll', measure, { passive: true }); addEventListener('resize', measure); measure();
+  // the stage's place on the page is measured only when sizes change; scrolling then just reads scrollY,
+  // so a fast scroll never makes the browser redo the layout
+  let stageTop = 0, stageRun = 1;
+  const place = () => { const r = stage.getBoundingClientRect(); stageTop = r.top + scrollY; stageRun = Math.max(1, r.height - innerHeight); measure(); };
+  const measure = () => { target = C.reduce ? 1 : clamp((scrollY - stageTop) / stageRun); };
+  addEventListener('scroll', measure, { passive: true }); addEventListener('resize', place); new ResizeObserver(place).observe(document.body); place();
 
   /* where the globe sits for a given scroll progress */
   const layout = p => {
@@ -196,13 +200,16 @@ function globe(origin) {
       // where the shadow is half dark: solve curve(t) = want along the fade
       let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (curve(m) > want) lo = m; else hi = m; }
       const mid = want < 0 ? 1e5 : inner + (outer - inner) * lo * L.alpha;
-      for (const w of words) {
-        const b = w.getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) continue;
+      // measure every word first, then restyle: mixing the two made the browser redo the layout once per word
+      const boxes = words.map(w => w.getBoundingClientRect());
+      words.forEach((w, i) => {
+        const b = boxes[i]; if (b.bottom < 0 || b.top > innerHeight) return;
         const d = Math.hypot(Math.max(b.left - gx, 0, gx - b.right), Math.max(b.top - gy, 0, gy - b.bottom));
         const far = Math.hypot(Math.max(Math.abs(b.left - gx), Math.abs(b.right - gx)), Math.max(Math.abs(b.top - gy), Math.abs(b.bottom - gy)));
         const edge = d < mid + 90 && far > mid - 90 ? 1 : 0;
-        w.style.cssText = `--gx:${(gx - b.left).toFixed(1)}px;--gy:${(gy - b.top).toFixed(1)}px;--gm:${mid.toFixed(1)}px;--gs:${edge}`;
-      }
+        const css = `--gx:${(gx - b.left).toFixed(1)}px;--gy:${(gy - b.top).toFixed(1)}px;--gm:${mid.toFixed(1)}px;--gs:${edge}`;
+        if (w._css !== css) { w._css = css; w.style.cssText = css; }   // unchanged words are left alone
+      });
       }
     }
     ctx.globalAlpha = L.alpha * 0.9;

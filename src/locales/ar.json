@@ -622,5 +622,8 @@
   "ask_q_hidden": "كيف أزيل البيانات المخفية من صوري؟",
   "f_blocklisted": "هذا الرابط مدرج في {source}.",
   "hidden_change": "اختر صورة أخرى",
-  "hidden_pw_toggle": "هل الرسالة مقفلة بكلمة مرور؟"
+  "hidden_pw_toggle": "هل الرسالة مقفلة بكلمة مرور؟",
+  "nav_menu": "القائمة",
+  "menu_language": "اللغة",
+  "menu_dark": "الوضع الداكن"
 }

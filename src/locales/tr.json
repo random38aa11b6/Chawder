@@ -622,5 +622,8 @@
   "ask_q_hidden": "Fotoğraflarımdaki gizli verileri nasıl silerim?",
   "f_blocklisted": "Bu bağlantı {source} listesinde.",
   "hidden_change": "Başka bir fotoğraf seç",
-  "hidden_pw_toggle": "Mesaj şifreyle kilitli mi?"
+  "hidden_pw_toggle": "Mesaj şifreyle kilitli mi?",
+  "nav_menu": "Menü",
+  "menu_language": "Dil",
+  "menu_dark": "Karanlık mod"
 }

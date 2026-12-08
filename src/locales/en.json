@@ -622,5 +622,8 @@
   "ask_q_hidden": "How do I remove hidden data from my photos?",
   "f_blocklisted": "This link is on the {source}.",
   "hidden_change": "Choose another photo",
-  "hidden_pw_toggle": "Message locked with a password?"
+  "hidden_pw_toggle": "Message locked with a password?",
+  "nav_menu": "Menu",
+  "menu_language": "Language",
+  "menu_dark": "Dark mode"
 }
