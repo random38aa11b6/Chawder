@@ -136,7 +136,10 @@ function globe(origin) {
     spin += (scrollSpin - lastScrollSpin) + (C.reduce ? 0 : 0.0016 * f); lastScrollSpin = scrollSpin;
     const L = layout(prog);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    if (C.theme() === 'light') {
+    {
+      // Both themes draw the same space around the globe (nebulae, stars, shooting stars). Light mode also paints the
+      // night itself onto the paper, the vignette, and the two-tone words; in dark mode the page already is the night.
+      const lightMode = C.theme() === 'light';
       // light mode: the globe brings its own night with it, a darkness that spreads as it drops and comes closer
       // the fade is sized by the screen as well as the globe, so big screens get a longer, softer fall-off
       const inner = L.R * 0.98, outer = inner + Math.max(L.R * (0.86 + 1.25 * L.grow), Math.hypot(W, H) * (0.22 + 0.2 * L.grow));
@@ -144,13 +147,13 @@ function globe(origin) {
       const curve = t => { const x = Math.pow(t, 1.4); return 1 - x * x * x * (x * (x * 6 - 15) + 10); };
       // many stops along one smooth curve, so the fade has no visible steps or bands
       for (let i = 0; i <= 48; i++) { const t = i / 48; sh.addColorStop(t, `rgba(12,15,24,${curve(t).toFixed(4)})`); }
-      ctx.globalAlpha = L.alpha; ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+      if (lightMode) { ctx.globalAlpha = L.alpha; ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H); }
       // once the globe has come all the way in, the night covers the whole screen
       const full = clamp((L.grow - 0.72) / 0.28), k = full * full * (3 - 2 * full);
-      if (k > 0) { ctx.globalAlpha = k; ctx.fillStyle = '#0c0f18'; ctx.fillRect(0, 0, W, H); }
+      if (lightMode && k > 0) { ctx.globalAlpha = k; ctx.fillStyle = '#0c0f18'; ctx.fillRect(0, 0, W, H); }
       // a soft counter-vignette: past the light ring around the night, the paper darkens a little towards the screen
       // edges. It rides on the shadow, moving outward as the night grows, and melts away once the night fills the screen.
-      if (k < 1) {
+      if (lightMode && k < 1) {
         const far = Math.max(Math.hypot(L.cx, L.cy), Math.hypot(W - L.cx, L.cy), Math.hypot(L.cx, H - L.cy), Math.hypot(W - L.cx, H - L.cy));
         const v0 = Math.min(outer * 1.04, far * 0.98), vg = ctx.createRadialGradient(L.cx, L.cy, v0, L.cx, L.cy, Math.max(far, v0 + 1));
         vg.addColorStop(0, 'rgba(45,40,32,0)'); vg.addColorStop(0.4, 'rgba(45,40,32,.08)'); vg.addColorStop(0.75, 'rgba(45,40,32,.2)'); vg.addColorStop(1, 'rgba(45,40,32,.34)');
@@ -188,6 +191,7 @@ function globe(origin) {
         }
       }
       // words switch from ink to white where the shadow is about half dark, and get a faint dark outline only near that edge
+      if (lightMode) {
       const cr = c.getBoundingClientRect(), gx = cr.left + L.cx, gy = cr.top + L.cy, want = k >= 0.5 ? -1 : (0.5 - k) / (1 - k);
       // where the shadow is half dark: solve curve(t) = want along the fade
       let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (curve(m) > want) lo = m; else hi = m; }
@@ -199,12 +203,13 @@ function globe(origin) {
         const edge = d < mid + 90 && far > mid - 90 ? 1 : 0;
         w.style.cssText = `--gx:${(gx - b.left).toFixed(1)}px;--gy:${(gy - b.top).toFixed(1)}px;--gm:${mid.toFixed(1)}px;--gs:${edge}`;
       }
+      }
     }
     ctx.globalAlpha = L.alpha * 0.9;
     const halo = ctx.createRadialGradient(L.cx, L.cy, L.R * 0.6, L.cx, L.cy, L.R * 1.25);
     halo.addColorStop(0, C.rgba(C.palDark.mint, C.palDark.glow)); halo.addColorStop(1, C.rgba(C.palDark.mint, 0));
     ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(L.cx, L.cy, L.R * 1.25, 0, Math.PI * 2); ctx.fill();
-    if (C.theme() === 'light') {
+    {
       // a soft light glow hugging the edge, brightest just inside it, so the globe stands apart from its shadow
       const rim = ctx.createRadialGradient(L.cx, L.cy, L.R * 0.78, L.cx, L.cy, L.R * 1.12);
       rim.addColorStop(0, 'rgba(242,239,232,0)'); rim.addColorStop(0.5, 'rgba(242,239,232,.035)'); rim.addColorStop(0.62, 'rgba(242,239,232,.085)');

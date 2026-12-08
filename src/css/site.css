@@ -70,11 +70,11 @@ html{scroll-padding-top:88px;-webkit-text-size-adjust:100%}
 /* ...and faint patches of the same dot grid the eye and globe are made of, set into the page's empty gaps.
    They belong to the page, so they scroll with it. */
 .has-dots{position:relative}
-.dotpatch{display:none}
-:root[data-theme=light] .dotpatch{display:block;position:absolute;z-index:-1;pointer-events:none;
-  background:radial-gradient(circle,rgba(18,21,30,.22) 1.1px,rgba(18,21,30,0) 1.7px) 0 0/18px 18px;
+.dotpatch{position:absolute;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle,rgba(242,239,232,.13) 1.1px,rgba(242,239,232,0) 1.7px) 0 0/18px 18px;
   -webkit-mask-image:radial-gradient(closest-side,#000 0,rgba(0,0,0,.55) 45%,transparent 100%);mask-image:radial-gradient(closest-side,#000 0,rgba(0,0,0,.55) 45%,transparent 100%)}
-@media (max-width:860px){:root[data-theme=light] .dotpatch{width:80%!important}}
+@media (max-width:860px){.dotpatch{width:80%!important}}
+:root[data-theme=light] .dotpatch{background-image:radial-gradient(circle,rgba(18,21,30,.22) 1.1px,rgba(18,21,30,0) 1.7px)}
 body{margin:0;background:var(--night);color:var(--ink);font:16px/1.6 var(--ff);overflow-x:clip;-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
 main{flex:1;width:100%}
 img{max-width:100%;display:block}
