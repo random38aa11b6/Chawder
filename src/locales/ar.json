@@ -625,5 +625,7 @@
   "hidden_pw_toggle": "هل الرسالة مقفلة بكلمة مرور؟",
   "nav_menu": "القائمة",
   "menu_language": "اللغة",
-  "menu_dark": "الوضع الداكن"
+  "menu_dark": "الوضع الداكن",
+  "footer_credit": "من إعداد",
+  "footer_and": "و"
 }

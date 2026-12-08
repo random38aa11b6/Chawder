@@ -625,5 +625,7 @@
   "hidden_pw_toggle": "پیام با رمز قفل شده است؟",
   "nav_menu": "منو",
   "menu_language": "زبان",
-  "menu_dark": "حالت تیره"
+  "menu_dark": "حالت تیره",
+  "footer_credit": "ساخته‌شده توسط",
+  "footer_and": "و"
 }

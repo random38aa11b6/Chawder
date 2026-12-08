@@ -625,5 +625,7 @@
   "hidden_pw_toggle": "Message locked with a password?",
   "nav_menu": "Menu",
   "menu_language": "Language",
-  "menu_dark": "Dark mode"
+  "menu_dark": "Dark mode",
+  "footer_credit": "Made by",
+  "footer_and": "and"
 }

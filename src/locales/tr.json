@@ -625,5 +625,7 @@
   "hidden_pw_toggle": "Mesaj şifreyle kilitli mi?",
   "nav_menu": "Menü",
   "menu_language": "Dil",
-  "menu_dark": "Karanlık mod"
+  "menu_dark": "Karanlık mod",
+  "footer_credit": "Hazırlayanlar:",
+  "footer_and": "ve"
 }

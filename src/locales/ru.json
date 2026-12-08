@@ -625,5 +625,7 @@
   "hidden_pw_toggle": "Сообщение защищено паролем?",
   "nav_menu": "Меню",
   "menu_language": "Язык",
-  "menu_dark": "Тёмная тема"
+  "menu_dark": "Тёмная тема",
+  "footer_credit": "Авторы:",
+  "footer_and": "и"
 }

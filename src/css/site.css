@@ -172,7 +172,11 @@ bdi.ind{word-break:break-all;unicode-bidi:isolate;direction:ltr}
 .foot h2{font-size:14px;color:var(--ink);font-weight:600;letter-spacing:0;margin-bottom:10px}
 .foot a{display:block;text-decoration:none;padding:3px 0}
 .foot a:hover{color:var(--ink)}
-.foot-note{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;font-size:13.5px;max-width:80ch}
+.foot-bottom{grid-column:1/-1;border-top:1px solid var(--line);padding-top:20px;display:flex;justify-content:space-between;align-items:flex-start;gap:16px 40px;flex-wrap:wrap}
+.foot-note{font-size:13.5px;max-width:80ch;flex:1 1 360px}
+.foot-credit{font-size:13.5px;white-space:nowrap}
+.foot-credit b{color:var(--ink);font-weight:600}
+@media (max-width:640px){.foot-in{padding-bottom:96px}.foot-credit{white-space:normal}}
 @media (max-width:720px){.foot-in{grid-template-columns:1fr 1fr}.foot-in>div:first-child{grid-column:1/-1}}
 
 /* ---------- overlays: palette, boot, drop, toasts, dialog ---------- */
