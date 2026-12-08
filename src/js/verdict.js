@@ -197,7 +197,7 @@ function sweep(checks, done) {
   wrap.setAttribute('aria-hidden', 'true');
   const rowH = 36, H = checks.length * rowH + 18;
   wrap.style.height = H + 'px';
-  const color = c => c.passed === true ? '#70d8a7' : c.passed === false ? '#ff4d5e' : '#5b6275';
+  const color = c => c.passed === true ? C.pal.mint : c.passed === false ? C.pal.coral : C.pal.faint;
   const word = c => t(c.passed === true ? 'sw_pass' : c.passed === false ? 'sw_fail' : 'sw_na');
   const name = c => C.has('cs_' + c.id) ? t('cs_' + c.id) : c.id;
   const rtl = document.documentElement.dir === 'rtl';
@@ -215,20 +215,20 @@ function sweep(checks, done) {
       for (let k = 0; k < cols; k++) {
         const px = 12 + k * 9, lit = px < lx && reached, wob = Math.sin(k * 0.35 + i + now / 500) * 0.5 + 0.5;
         x.globalAlpha = lit ? 0.3 + wob * 0.6 : px < lx ? 0.22 : 0.12;
-        x.fillStyle = lit ? color(c) : '#5b6275';
+        x.fillStyle = lit ? color(c) : C.pal.faint;
         for (const dy of [-5, 0, 5]) { x.beginPath(); x.arc(rtl ? W - px : px, y + dy, 1.4, 0, 7); x.fill(); }
       }
       x.globalAlpha = 1; x.textAlign = rtl ? 'right' : 'left';
       const tx = rtl ? label : W - label;
-      x.font = '500 12.5px ' + getComputedStyle(document.body).fontFamily; x.fillStyle = reached ? '#d6d3d4' : '#5b6275';
+      x.font = '500 12.5px ' + getComputedStyle(document.body).fontFamily; x.fillStyle = reached ? C.pal.ink2 : C.pal.faint;
       x.fillText(name(c), tx, y - 3);
-      x.font = '500 11px "Geist Mono", monospace'; x.fillStyle = reached ? color(c) : '#3a4256';
+      x.font = '500 11px "Geist Mono", monospace'; x.fillStyle = reached ? color(c) : C.pal.dim;
       x.fillText(reached ? word(c) : '…', tx, y + 12);
     });
     if (p < 1) {
       const sx = rtl ? W - lx : lx, g = x.createLinearGradient(sx + (rtl ? 60 : -60), 0, sx, 0);
-      g.addColorStop(0, 'rgba(112,216,167,0)'); g.addColorStop(1, 'rgba(112,216,167,.32)');
-      x.fillStyle = g; x.fillRect(rtl ? sx : sx - 60, 0, 60, H); x.fillStyle = '#70d8a7'; x.fillRect(sx - 1, 0, 2, H);
+      g.addColorStop(0, C.rgba(C.pal.mint, 0)); g.addColorStop(1, C.rgba(C.pal.mint, .32));
+      x.fillStyle = g; x.fillRect(rtl ? sx : sx - 60, 0, 60, H); x.fillStyle = C.pal.mint; x.fillRect(sx - 1, 0, 2, H);
     } else if (!finished) { finished = true; done(); }
     raf = requestAnimationFrame(frame);
   };

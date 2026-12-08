@@ -4,7 +4,9 @@
 'use strict';
 const C = window.Chawder, { $, $$ } = C;
 const rtl = () => document.documentElement.dir === 'rtl';
-const INK = [253, 247, 243], MINT = [112, 216, 167], RED = [255, 77, 94], AMBER = [255, 181, 71];
+let INK, MINT, RED, AMBER, SOFTRED;   // follow the light/dark palette
+const syncPal = () => { INK = C.hexRgb(C.pal.ink); MINT = C.hexRgb(C.pal.mint); RED = C.hexRgb(C.pal.coral); AMBER = C.hexRgb(C.pal.amber); SOFTRED = C.theme() === 'light' ? [200, 60, 80] : [255, 150, 160]; };
+syncPal(); C.on('theme', syncPal);
 const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
 let tabVisible = !document.hidden;
 document.addEventListener('visibilitychange', () => { tabVisible = !document.hidden; });
@@ -19,6 +21,7 @@ class PixelEye {
     this.resize(); new ResizeObserver(() => this.resize()).observe(canvas);
     new IntersectionObserver(es => { this.visible = es[0].isIntersecting; }).observe(canvas);
     addEventListener('chawder:mood', e => this.setMood(e.detail));
+    C.on('theme', () => { if (C.reduce) this.draw(performance.now()); });
     requestAnimationFrame(t => this.frame(t));
   }
   resize() {
@@ -71,12 +74,12 @@ class PixelEye {
         const di = Math.hypot(x - ix, y - iy);
         if (di < pupilR) continue;
         if (di < irisR) { const spoke = 0.5 + 0.5 * Math.sin(Math.atan2(y - iy, x - ix) * 14 + tt * (m === 'scan' ? 4 : 0.8) + di * 0.05); sz = (this.mini ? 1.2 : 2) + spoke * (this.mini ? 1.2 : 2.4); col = acc; a = 0.5 + spoke * 0.45; }
-        else { sz = (this.mini ? 1.3 : 2 + Math.sin(x * 0.05 + y * 0.04 + tt * 1.5) * 0.5); col = danger ? [255, 150, 160] : INK; a = 0.4; }
+        else { sz = (this.mini ? 1.3 : 2 + Math.sin(x * 0.05 + y * 0.04 + tt * 1.5) * 0.5); col = danger ? SOFTRED : INK; a = C.theme() === 'light' ? 0.5 : 0.4; }
       } else if (edge) { sz = this.mini ? 2 : 3.2; col = acc; a = 0.9; }
       else if (this.mini) continue;
       else {
         const dm = s.mx == null ? 1e9 : Math.hypot(x - s.mx, y - s.my), glow = Math.max(0, 1 - dm / 170);
-        sz = 1.3 + glow * 2; col = glow > 0.05 ? acc : INK; a = 0.06 + glow * 0.42 + (danger ? 0.06 * s.flash : 0);
+        sz = 1.3 + glow * 2; col = glow > 0.05 ? acc : INK; a = (C.theme() === 'light' ? 0.09 : 0.06) + glow * 0.42 + (danger ? 0.06 * s.flash : 0);
       }
       if (sweep >= 0) { const bx = cx - hw * 1.3 + sweep * hw * 2.6, d = Math.abs(x - bx), band = this.mini ? 6 : 26; if (d < band && Math.abs(y - cy) < hh0 * 1.3) { const k = 1 - d / band; sz = Math.max(sz, (this.mini ? 1.5 : 2) + k * (this.mini ? 1.2 : 2.6)); col = MINT; a = Math.max(a, 0.25 + k * 0.7); } }
       if (ring > 0 && !this.mini) { const d = Math.abs(Math.hypot(x - cx, y - cy) - ring); if (d < 20) { const k = (1 - d / 20) * Math.max(0, 1 - ring / (W * 0.6)); sz = Math.max(sz, 1.5 + k * 3); col = danger ? RED : MINT; a = Math.max(a, k * 0.9); } }

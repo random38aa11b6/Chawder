@@ -129,16 +129,16 @@ function globe(origin) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     ctx.globalAlpha = L.alpha * 0.9;
     const halo = ctx.createRadialGradient(L.cx, L.cy, L.R * 0.6, L.cx, L.cy, L.R * 1.25);
-    halo.addColorStop(0, 'rgba(112,216,167,0.06)'); halo.addColorStop(1, 'rgba(112,216,167,0)');
+    halo.addColorStop(0, C.rgba(C.pal.mint, C.pal.glow)); halo.addColorStop(1, C.rgba(C.pal.mint, 0));
     ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(L.cx, L.cy, L.R * 1.25, 0, Math.PI * 2); ctx.fill();
     const dot = Math.max(1.6, L.R / 170);
     for (const p of pts) {
       const [x, y, z] = project(p, L);
       if (z < -0.1 || y < -10 || y > H + 10) continue;
-      ctx.globalAlpha = L.alpha * (0.1 + Math.max(0, z) * 0.5); ctx.fillStyle = '#fdf7f3'; ctx.fillRect(x - dot / 2, y - dot / 2, dot, dot);
+      ctx.globalAlpha = L.alpha * (0.1 + Math.max(0, z) * 0.5); ctx.fillStyle = C.pal.ink; ctx.fillRect(x - dot / 2, y - dot / 2, dot, dot);
     }
     const h = project(home, L);
-    if (h[2] > 0) { ctx.globalAlpha = L.alpha; ctx.fillStyle = '#70d8a7'; ctx.fillRect(h[0] - 3.5, h[1] - 3.5, 7, 7); }
+    if (h[2] > 0) { ctx.globalAlpha = L.alpha; ctx.fillStyle = C.pal.mint; ctx.fillRect(h[0] - 3.5, h[1] - 3.5, 7, 7); }
     ends = [];
     arcs.forEach((a, i) => {
       const phase = ((now / 2600) + i * 0.137) % 1, steps = 30;
@@ -147,13 +147,13 @@ function globe(origin) {
         const p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
         if (p[2] < -0.05) continue;
         const head = Math.abs(f - phase) < 0.08, sz = head ? dot * 2 : dot;
-        ctx.globalAlpha = L.alpha * (head ? 0.95 : 0.22); ctx.fillStyle = '#ff4d5e'; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
+        ctx.globalAlpha = L.alpha * (head ? 0.95 : 0.22); ctx.fillStyle = C.pal.coral; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
       }
       const e = project(a.v, L);
       if (e[2] > 0) {
         const hot = hover === a, sz = hot ? 9 : 5;
-        ctx.globalAlpha = L.alpha; ctx.fillStyle = '#ff4d5e'; ctx.fillRect(e[0] - sz / 2, e[1] - sz / 2, sz, sz);
-        if (hot) { ctx.strokeStyle = '#ff4d5e'; ctx.globalAlpha = 0.6; ctx.strokeRect(e[0] - 9, e[1] - 9, 18, 18); }
+        ctx.globalAlpha = L.alpha; ctx.fillStyle = C.pal.coral; ctx.fillRect(e[0] - sz / 2, e[1] - sz / 2, sz, sz);
+        if (hot) { ctx.strokeStyle = C.pal.coral; ctx.globalAlpha = 0.6; ctx.strokeRect(e[0] - 9, e[1] - 9, 18, 18); }
         ends.push([e[0], e[1], a]);
       }
       if (phase > 0.97 && prog > 0.3 && now - lastBlip > 1400) { lastBlip = now; C.sound && C.sound.play('blip'); }

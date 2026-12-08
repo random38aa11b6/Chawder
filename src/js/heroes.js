@@ -12,10 +12,10 @@
 (function () {
 'use strict';
 const C = window.Chawder, { t } = C;
-const MINT = '#70d8a7', CORAL = '#ff4d5e', AMBER = '#ffb547', MUTE = '#8c93a6', DOT = '#2a3346';
+const P = C.pal;   // light/dark palette, read live every frame
 const MONO = '500 13px "Geist Mono", ui-monospace, monospace', SANS = '500 12.5px Geist, Vazirmatn, system-ui, sans-serif';
 const TONE = { no_threats_detected: 'ok', suspicious: 'warn', known_phishing: 'bad', known_malware: 'bad', incomplete: 'na' };
-const INK = { ok: MINT, warn: AMBER, bad: CORAL, na: MUTE };
+const INK = { get ok() { return P.mint; }, get warn() { return P.amber; }, get bad() { return P.coral; }, get na() { return P.mute; } };
 const WORD = { ok: 'hero_v_ok', warn: 'hero_v_warn', bad: 'hero_v_bad', na: 'hero_v_na' };
 const ease = (a, b, k) => a + (b - a) * k;
 const cut = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
@@ -54,14 +54,14 @@ function link(box) {
     const { x, W, H } = s, gate = W * 0.56, sec = (now - s.t0) / 1000;
     x.clearRect(0, 0, W, H);
     const px = s.px < 0 ? W / 2 : s.px, py = s.py < 0 ? H / 2 : s.py;
-    dotField(s, 14, '#151b28', -(px - W / 2) * 0.03, -(py - H / 2) * 0.03);
+    dotField(s, 14, P.field, -(px - W / 2) * 0.03, -(py - H / 2) * 0.03);
     // the gate: a column of dots that brightens while it works or when the pointer is near
     const busy = mine && mine.state === 'scanning', near = Math.abs(px - gate) < 60;
     const glow = busy ? 0.55 + 0.35 * Math.sin(sec * 6) : near ? 0.45 : 0.25;
     const g = x.createLinearGradient(gate - 46, 0, gate + 46, 0);
-    g.addColorStop(0, 'rgba(112,216,167,0)'); g.addColorStop(0.5, `rgba(112,216,167,${glow * 0.45})`); g.addColorStop(1, 'rgba(112,216,167,0)');
+    g.addColorStop(0, C.rgba(P.mint, 0)); g.addColorStop(0.5, C.rgba(P.mint, glow * 0.45)); g.addColorStop(1, C.rgba(P.mint, 0));
     x.fillStyle = g; x.fillRect(gate - 46, 0, 92, H);
-    for (let gy = 6; gy < H; gy += 7) { x.globalAlpha = glow + 0.35 * Math.sin(gy * 0.2 + sec * (busy ? 9 : 2)); x.fillStyle = MINT; x.fillRect(gate - 1, gy, 2, 3); }
+    for (let gy = 6; gy < H; gy += 7) { x.globalAlpha = glow + 0.35 * Math.sin(gy * 0.2 + sec * (busy ? 9 : 2)); x.fillStyle = P.mint; x.fillRect(gate - 1, gy, 2, 3); }
     x.globalAlpha = 1;
     x.font = MONO; x.textBaseline = 'middle';
     // Each sample runs on a clock, not on per-frame steps, so it moves smoothly at any frame rate:
@@ -115,27 +115,27 @@ function link(box) {
     }
     let hover = null;
     for (const c of all) {
-      const judged = c === mine ? mine.state === 'done' : c.judged, tone = c === mine ? mine.tone : c.tone, col = judged ? INK[tone] : c === mine ? '#d6d3d4' : MUTE;
+      const judged = c === mine ? mine.state === 'done' : c.judged, tone = c === mine ? mine.tone : c.tone, col = judged ? INK[tone] : c === mine ? P.ink2 : P.mute;
       x.globalAlpha = c === mine ? 1 : c.alpha;
-      x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 12; x.shadowOffsetY = 4;
-      x.fillStyle = judged ? (tone === 'bad' ? 'rgba(255,77,94,.18)' : tone === 'warn' ? 'rgba(255,181,71,.16)' : 'rgba(112,216,167,.13)') : c === mine ? '#222b40' : '#1a2131';
+      x.shadowColor = P.shadow; x.shadowBlur = 12; x.shadowOffsetY = 4;
+      x.fillStyle = judged ? (tone === 'bad' ? C.rgba(P.coral, .16) : tone === 'warn' ? C.rgba(P.amber, .16) : C.rgba(P.mint, .13)) : c === mine ? P.chipMine : P.chip;
       x.beginPath(); x.roundRect(c.x, c.y, c.w, 28, 8); x.fill(); x.shadowColor = 'transparent';
       if (s.px >= c.x && s.px <= c.x + c.w && s.py >= c.y && s.py <= c.y + 28) hover = c;
-      x.strokeStyle = c === mine ? (judged ? col : 'rgba(112,216,167,.7)') : c === hover || c === held ? 'rgba(214,211,212,.4)' : 'rgba(253,247,243,.06)';
+      x.strokeStyle = c === mine ? (judged ? col : C.rgba(P.mint, .7)) : c === hover || c === held ? C.rgba(P.ink2, .4) : C.rgba(P.ink, .08);
       x.lineWidth = 1; x.stroke();
       x.fillStyle = col; x.beginPath(); x.arc(c.x + 12, c.y + 14, 3, 0, 7); x.fill();
-      x.fillStyle = judged ? col : c === mine ? '#fdf7f3' : MUTE; x.fillText(c.text, c.x + 21, c.y + 14.5);
-      if (c.phase === 'check') { x.strokeStyle = `rgba(112,216,167,${0.35 + 0.35 * Math.sin(now / 110)})`; x.lineWidth = 1.5; x.beginPath(); x.roundRect(c.x - 4, c.y - 4, c.w + 8, 36, 10); x.stroke(); }
-      if (c.phase === 'shake') { x.strokeStyle = 'rgba(255,77,94,.8)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect(c.x - 4, c.y - 4, c.w + 8, 36, 10); x.stroke(); }
+      x.fillStyle = judged ? col : c === mine ? P.ink : P.mute; x.fillText(c.text, c.x + 21, c.y + 14.5);
+      if (c.phase === 'check') { x.strokeStyle = C.rgba(P.mint, 0.35 + 0.35 * Math.sin(now / 110)); x.lineWidth = 1.5; x.beginPath(); x.roundRect(c.x - 4, c.y - 4, c.w + 8, 36, 10); x.stroke(); }
+      if (c.phase === 'shake') { x.strokeStyle = C.rgba(P.coral, .8); x.lineWidth = 1.5; x.beginPath(); x.roundRect(c.x - 4, c.y - 4, c.w + 8, 36, 10); x.stroke(); }
       x.globalAlpha = 1;
     }
     if (mine) {
       x.font = SANS; x.textBaseline = 'alphabetic';
       const label = mine.state === 'typing' ? t('hero_your_link') : mine.state === 'scanning' ? t('hero_checking_link') : t(WORD[mine.tone]);
-      x.fillStyle = mine.state === 'done' ? INK[mine.tone] : MUTE;
+      x.fillStyle = mine.state === 'done' ? INK[mine.tone] : P.mute;
       x.fillText(label, Math.max(6, mine.x), mine.y - 8);
       if (mine.state === 'scanning') for (let k = 0; k < 3; k++) { // rings travel out from the gate
-        const r = ((sec * 40 + k * 26) % 78); x.strokeStyle = `rgba(112,216,167,${0.4 * (1 - r / 78)})`; x.lineWidth = 1.2;
+        const r = ((sec * 40 + k * 26) % 78); x.strokeStyle = C.rgba(P.mint, 0.4 * (1 - r / 78)); x.lineWidth = 1.2;
         x.beginPath(); x.ellipse(gate, mine.y + 14, mine.w / 2 + r, 14 + r * 0.6, 0, 0, 7); x.stroke();
       }
     }
@@ -171,7 +171,7 @@ function file(box) {
     const { x, W, H } = s, step = 8, fw = 104, fh = Math.min(136, H - 64), fx = W / 2 - fw / 2, fy = (H - fh) / 2 - 14;
     const sec = (now - s.t0) / 1000;
     x.clearRect(0, 0, W, H);
-    dotField(s, 14, '#131826');
+    dotField(s, 14, P.field);
     let scan = -1;                                     // -1: no line
     if (manual != null) scan = manual;
     else if (state === 'scanning') scan = C.reduce ? 0.5 : 0.5 - 0.5 * Math.cos(sec * 2.2);  // sweeps down and up while it waits
@@ -179,26 +179,26 @@ function file(box) {
     for (let gy = 0; gy < fh; gy += step) for (let gx = 0; gx < fw; gx += step) {
       if (gx > fw - 32 && gy < 32 && gx - (fw - 32) > gy) continue; // folded corner
       const wave = Math.abs(Math.sin(gx * 7.3 + gy * 3.1 + now / 320));
-      let col = DOT, a = 1;
+      let col = P.field2, a = 1;
       if (state === 'idle') { a = 0.55 + 0.45 * Math.sin(sec * 1.4 - gy * 0.03); }
-      if (state === 'scanning' || manual != null) { const lit = scan >= 0 && Math.abs(gy / fh - scan) < 0.18; if (lit) { col = MINT; a = 0.3 + 0.5 * wave; } }
+      if (state === 'scanning' || manual != null) { const lit = scan >= 0 && Math.abs(gy / fh - scan) < 0.18; if (lit) { col = P.mint; a = 0.3 + 0.5 * wave; } }
       if (state === 'done' && manual == null) { const reached = gy / fh < since * 1.8; if (reached) { col = INK[tone]; a = 0.35 + 0.45 * wave; } }
       x.globalAlpha = a; x.fillStyle = col; x.beginPath(); x.arc(fx + gx + 4, fy + gy + 4, 1.6, 0, 7); x.fill();
     }
     x.globalAlpha = 1;
-    if (ext) { x.font = '900 22px Doto, "Geist Mono", monospace'; x.textAlign = 'center'; x.fillStyle = state === 'done' ? INK[tone] : '#d6d3d4'; x.fillText(ext, W / 2, fy + fh * 0.62); }
+    if (ext) { x.font = '900 22px Doto, "Geist Mono", monospace'; x.textAlign = 'center'; x.fillStyle = state === 'done' ? INK[tone] : P.ink2; x.fillText(ext, W / 2, fy + fh * 0.62); }
     if (scan >= 0) {
       const ly = fy + scan * fh;
-      x.fillStyle = MINT; x.fillRect(fx - 18, ly - 1, fw + 36, manual != null ? 3 : 2);
+      x.fillStyle = P.mint; x.fillRect(fx - 18, ly - 1, fw + 36, manual != null ? 3 : 2);
       x.beginPath(); x.arc(fx - 18, ly, 4, 0, 7); x.arc(fx + fw + 18, ly, 4, 0, 7); x.fill();
       if (Math.random() < 0.45) drops.push({ x: fx + Math.random() * fw, y: ly, s: (Math.random() * 256 | 0).toString(16).padStart(2, '0') });
     }
     x.font = '11px "Geist Mono", monospace'; x.textAlign = 'start';
-    drops.forEach(d => { d.y += 1.4; x.fillStyle = `rgba(140,147,166,${Math.max(0, 1 - (d.y - fy) / fh)})`; x.fillText(d.s, d.x, d.y); });
+    drops.forEach(d => { d.y += 1.4; x.fillStyle = C.rgba(P.mute, Math.max(0, 1 - (d.y - fy) / fh)); x.fillText(d.s, d.x, d.y); });
     drops = drops.filter(d => d.y < fy + fh + 10).slice(-70);
     x.font = '600 14px Geist, Vazirmatn, system-ui, sans-serif'; x.textAlign = 'center';
     const line = state === 'idle' ? t('hero_file_idle') : state === 'scanning' ? t('hero_file_scanning', { name: cut(name, 26) }) : t(WORD[tone]);
-    x.fillStyle = state === 'done' ? INK[tone] : MUTE; x.fillText(line, W / 2, fy + fh + 32);
+    x.fillStyle = state === 'done' ? INK[tone] : P.mute; x.fillText(line, W / 2, fy + fh + 32);
     x.textAlign = 'start';
     s.near = Math.abs(s.py - (fy + (scan >= 0 ? scan : 0.5) * fh)) < 30 && s.px > fx - 30 && s.px < fx + fw + 30;
     s.c.style.cursor = manual != null ? 'grabbing' : s.near ? 'grab' : '';
@@ -228,7 +228,7 @@ function hidden(box) {
     a.lineTo(W, H); a.fill();
     b.fillStyle = '#080a10'; b.fillRect(0, 0, W, H);
     for (let n = 0; n < W * H / 7; n++) { b.fillStyle = Math.random() < 0.5 ? '#1f2738' : '#2a3346'; b.fillRect(Math.random() * W | 0, Math.random() * H | 0, 2, 2); }
-    b.font = '900 30px Doto, "Geist Mono", monospace'; b.fillStyle = MINT; b.textAlign = 'center'; b.textBaseline = 'middle';
+    b.font = '900 30px Doto, "Geist Mono", monospace'; b.fillStyle = P.mint; b.textAlign = 'center'; b.textBaseline = 'middle';
     b.fillText('MEET AT 9', W / 2, H / 2);
   };
   // your photo: drawn to cover the hero; the lens shows the lowest bit of each pixel, read at full size
@@ -251,7 +251,7 @@ function hidden(box) {
     if (!grabbed && now - idleSince > 2500) { lx = W / 2 + Math.cos(now / 1700) * W * 0.3; ly = H / 2 + Math.sin(now / 1300) * H * 0.2; }
     x.drawImage(pic, 0, 0, W, H);
     x.save(); x.beginPath(); x.arc(lx, ly, R, 0, 7); x.clip(); x.drawImage(bits, 0, 0, W, H); x.restore();
-    x.strokeStyle = MINT; x.lineWidth = 2; x.beginPath(); x.arc(lx, ly, R, 0, 7); x.stroke();
+    x.strokeStyle = P.mint; x.lineWidth = 2; x.beginPath(); x.arc(lx, ly, R, 0, 7); x.stroke();
     x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(lx + R * 0.72, ly + R * 0.72); x.lineTo(lx + R * 1.15, ly + R * 1.15); x.stroke();
     x.font = SANS; x.fillStyle = 'rgba(253,247,243,.9)'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 6;
     x.textAlign = 'end'; x.fillText(t(isMine ? 'hero_lens_mine' : 'hero_lens'), W - 12, 20); x.textAlign = 'start'; x.shadowColor = 'transparent';

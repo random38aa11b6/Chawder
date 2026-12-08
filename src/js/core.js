@@ -117,8 +117,33 @@ async function openCamera(constraints) {
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const params = new URLSearchParams(location.search);
 
+/* ---------- theme ----------
+   Dark is the brand; light swaps the logo's cream and night. The <head> script sets data-theme before paint.
+   Canvases cannot read CSS variables cheaply every frame, so they draw from C.pal and redraw on 'theme'. */
+const PAL = {
+  dark: { ink: '#fdf7f3', ink2: '#d6d3d4', mute: '#8c93a6', faint: '#5b6275', dim: '#3a4256', mint: '#70d8a7', coral: '#ff4d5e', amber: '#ffb547',
+          field: '#151b28', field2: '#2a3346', chip: '#1a2131', chipMine: '#222b40', deep: '#080a10', scrim: 'rgba(8,10,16,.82)', shadow: 'rgba(0,0,0,.45)', glow: 0.06 },
+  light: { ink: '#0c0f18', ink2: '#2a3040', mute: '#5a6174', faint: '#8a90a0', dim: '#c9ccd4', mint: '#127c56', coral: '#cc1f37', amber: '#a45f00',
+           field: '#e4ded5', field2: '#d2cbc0', chip: '#ffffff', chipMine: '#eaf5ef', deep: '#efe9e0', scrim: 'rgba(255,255,255,.9)', shadow: 'rgba(60,50,40,.16)', glow: 0.1 }
+};
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgba = (hex, a) => { const [r, g, b] = hexRgb(hex); return `rgba(${r},${g},${b},${a})`; };
+const pal = {};
+const themeNow = () => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+const applyTheme = th => {
+  document.documentElement.dataset.theme = th;
+  Object.assign(pal, PAL[th]);
+  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = th === 'light' ? '#f6f2ec' : '#0c0f18';
+  emit('theme', th);
+};
+const setTheme = th => { store.set('chawder.theme', th); applyTheme(th); };
+Object.assign(pal, PAL[themeNow()]);
+// with no saved choice, follow the device as it changes
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', e => { if (!store.get('chawder.theme', null)) applyTheme(e.matches ? 'light' : 'dark'); });
+
 window.Chawder = window.Chawder || {};
 Object.assign(window.Chawder, { $, $$, esc, t, has, store, session, on, emit, mood, setLang, LANGS, RTL, toast, copy, saveBlob,
+  pal, rgba, hexRgb, setTheme, theme: themeNow,
   remember, openCamera, fmtDate, fmtNum, fmtBytes, ago, reduce, params });
 /* Object.assign would copy a getter's value once, so the live language is defined separately. */
 Object.defineProperty(window.Chawder, 'lang', { get: () => lang, enumerable: true });

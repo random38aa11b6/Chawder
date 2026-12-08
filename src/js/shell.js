@@ -163,6 +163,7 @@ function commands() {
   list.unshift({ label: t('palette_quick'), hint: t('nav_home'), run: () => { location.href = '/#quick'; } });
   list.push({ label: t('nav_history'), hint: '', run: () => { location.href = '/history'; } });
   if (C.store.get('chawder.admin', false)) list.push({ label: t('nav_admin'), hint: '', run: () => { location.href = '/admin'; } });
+  list.push({ label: t('theme_toggle'), hint: '', run: () => C.setTheme(C.theme() === 'light' ? 'dark' : 'light') });
   for (const code of Object.keys(C.LANGS)) list.push({ label: t('palette_lang') + ' ' + C.LANGS[code], hint: code.toUpperCase(), run: () => C.setLang(code) });
   return list;
 }
@@ -205,6 +206,16 @@ C.palette = palette;
 
 /* ---------- sound (on by default; synthesised with Web Audio, no audio files) ----------
    Browsers only allow audio after the visitor's first click or key press, so the engine is created then. */
+/* light / dark: the button shows what you will switch to */
+const themeBtn = $('.theme-btn');
+const renderTheme = () => { if (themeBtn) themeBtn.querySelector('use').setAttribute('href', C.theme() === 'light' ? '#i-moon' : '#i-sun'); };
+renderTheme(); C.on('theme', renderTheme);
+if (themeBtn) themeBtn.addEventListener('click', () => {
+  const next = C.theme() === 'light' ? 'dark' : 'light';
+  const go = () => C.setTheme(next);
+  if (document.startViewTransition && !C.reduce) document.startViewTransition(go).ready.catch(() => {}); else go();
+  C.sound.play('click');
+});
 const soundBtn = $('.sound-btn');
 let soundOn = store.get('chawder.sound', true), audio = null, master = null, noise = null;
 const renderSound = () => { soundBtn.setAttribute('aria-pressed', String(soundOn)); soundBtn.querySelector('use').setAttribute('href', soundOn ? '#i-sound' : '#i-mute'); };
@@ -293,7 +304,7 @@ function boot() {
   store.set('chawder.booted', true);
   const el = document.createElement('div');
   el.className = 'boot'; el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = '<pre></pre><img src="/assets/logo.png" alt=""><small></small>';
+  el.innerHTML = '<pre></pre><img src="/assets/' + (C.theme() === 'light' ? 'logo-light' : 'logo') + '.png" alt=""><small></small>';
   el.querySelector('small').textContent = t('boot_skip');
   document.body.appendChild(el);
   const pre = el.querySelector('pre');
