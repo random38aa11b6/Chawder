@@ -57,8 +57,8 @@ function fold(sec) {
   if (!h) return;
   const btn = el('button', 'fold-head'); btn.type = 'button';
   const grade = sec.querySelector('.grade-letter'), dds = [...sec.querySelectorAll(':scope > .facts dd')].map(d => d.firstChild ? d.firstChild.textContent : d.textContent);
-  const peek = sec.dataset.peek || (grade ? [grade.textContent, sec.querySelector('.sec small') && (sec.querySelector('.sec small').textContent.split('·')[0] || '').trim()].filter(Boolean).join(' · ')
-    : dds.filter(Boolean).slice(0, 2).join(' · ')) || (sec.querySelector('p') ? sec.querySelector('p').textContent : '');
+  // the security grade shows only its title until opened; other sections show their key fact
+  const peek = grade || sec.querySelector('.sec') ? '' : sec.dataset.peek || (dds.filter(Boolean).slice(0, 2).join(' · ')) || (sec.querySelector('p') ? sec.querySelector('p').textContent : '');
   btn.append(el('b', null, h.textContent), el('small', null, peek));
   btn.setAttribute('aria-expanded', 'false');
   btn.onclick = () => { const open = !sec.classList.contains('open'); sec.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); };

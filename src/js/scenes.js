@@ -112,6 +112,13 @@ function link(section) {
       const k = ease((hit - SNAP * 0.6) / REPORT), a = pts[at], b = pts[n];
       for (let j = 0; j <= 40; j++) { const f = j / 40; if (f > k) break; const q = arcAt(a, b, f, lift * 1.8); x.globalAlpha = 0.85 * (0.4 + 0.6 * f); x.fillStyle = red; sq(x, q[0], q[1], 2.4); }
     }
+    // where the verdict word will sit, so a long check name (Kurdish, Arabic…) next to it moves out of its way
+    let vbox = null;
+    if (state === 'done') {
+      x.font = DOTO(Math.max(18, Math.min(26, r.w / 22)));
+      const w = x.measureText(t(WORD[tone])).width, [vx, vy] = pts[n], tx = clamp(vx, r.x + w / 2, r.x + r.w - w / 2), base = vy + R0 * 1.75 + 40;
+      vbox = [tx - w / 2 - 12, base - 30, tx + w / 2 + 12, base + 10];
+    }
     // the checkpoints
     for (let i = 1; i <= n; i++) {
       const [cx, cy] = pts[i], last = i === n, R = R0 * (last ? 1.75 : 1);
@@ -139,9 +146,14 @@ function link(section) {
       if (last && state === 'done' && reached) ping(x, cx, cy, R, R + 46, ((now - since) / 1600) % 1, col, 0.45);
       const label = last ? (state === 'done' && reached ? t(WORD[tone]) : '') : t('chk_' + KEYS[i - 1]);
       if (last && label) { x.globalAlpha = rv(s, cx, cy); x.font = DOTO(Math.max(18, Math.min(26, r.w / 22))); const tw = x.measureText(label).width, tx = clamp(cx, r.x + tw / 2, r.x + r.w - tw / 2); x.textAlign = 'center'; x.fillStyle = col; x.fillText(label, tx, cy + R + 40); x.textAlign = 'start'; }
-      else if (label && s.W >= 900) caption(x, label, cx, cy + R + 22, isCatch ? red : P.mute, (isCatch ? 1 : caught && i > at ? 0.4 : 0.85) * rv(s, cx, cy));
+      else if (label && s.W >= 900) {
+        x.font = MONO; const w = x.measureText(label).width;
+        const below = !vbox || cx + w / 2 < vbox[0] || cx - w / 2 > vbox[2] || cy + R + 26 < vbox[1] || cy + R + 8 > vbox[3];
+        caption(x, label, cx, below ? cy + R + 22 : cy - R - 14, isCatch ? red : P.mute, (isCatch ? 1 : caught && i > at ? 0.4 : 0.85) * rv(s, cx, cy));
+      }
       // narrow screens: no room for every name, so only the check the link is at is named, under the route
-      else if (label && i === (caught ? at : Math.min(n - 1, Math.max(1, Math.ceil(p - 0.02))))) caption(x, label, r.cx, r.y + r.h - 2, isCatch ? red : P.ink, 0.75 * s.intro);
+      // once the verdict word is out, only a catch keeps its name, moved to the top of the band so the two never meet
+      else if (label && i === (caught ? at : Math.min(n - 1, Math.max(1, Math.ceil(p - 0.02)))) && (!vbox || isCatch)) caption(x, label, r.cx, vbox ? r.y + 6 : r.y + r.h - 2, isCatch ? red : P.ink, (isCatch ? 1 : 0.75) * s.intro);
     }
     // the comet: a sample link wandering through (red, faint), yours (bright), or yours bursting where it was caught
     if (caught && hit >= 0) {
