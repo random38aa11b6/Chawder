@@ -704,27 +704,28 @@ body.glitch main{animation:glitch .38s steps(2) 2}
   .verdict .word{font-size:30px}
   .verdict .sub{font-size:14px}
   .verdict .found li{font-size:14px}
-  .report{margin-top:18px;gap:26px}
-  .report-main,.report-rail{gap:26px}
+  .report{margin-top:28px;gap:44px}
+  .report-main,.report-rail{gap:44px}
   .report-rail{gap:0;border-top:1px solid var(--line)}
   .xr2{padding:16px 14px 14px}
-  .xr-rows{margin-top:16px;gap:12px}
-  .xr-row{grid-template-columns:1fr;gap:6px}
+  .xr-rows{margin-top:22px;gap:22px}
+  .xr-row{grid-template-columns:1fr;gap:10px}
   .xr-txt{font-size:13.5px;padding-top:0}
   .xr-age{font-size:13px}.xr-age b{font-size:20px}
-  .block>.hint{font-size:13px}
+  .block>.hint{font-size:13px;margin-top:20px;line-height:1.6}
   /* the facts column folds into one-line rows; tap to open */
   .fold{border-bottom:1px solid var(--line)}
-  .fold>.fold-head{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:15px 2px;background:none;border:0;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+  .fold>.fold-head{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:22px 2px;background:none;border:0;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
   .fold>.fold-head b{font-size:15px;font-weight:600}
   .fold>.fold-head small{flex:1;min-width:0;color:var(--mute);font-size:13.5px;text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fold>.fold-head::after{content:"";flex:none;width:7px;height:7px;border:solid var(--mute);border-width:0 1.6px 1.6px 0;rotate:45deg;translate:0 -2px;transition:rotate .2s}
   .fold.open>.fold-head::after{rotate:225deg;translate:0 2px}
   .fold:not(.open)>:not(.fold-head){display:none}
-  .fold.open{padding-bottom:16px}
+  .fold.open{padding-bottom:26px}
+  .fold.open>.fold-head{margin-bottom:6px}
   /* ready questions: one row you swipe */
-  .ask{margin-top:18px;padding-top:22px}
-  .ask-chips{flex-wrap:nowrap;overflow-x:auto;margin:12px calc(-1 * max(3vw,18px)) 0;padding:0 max(3vw,18px) 4px;scrollbar-width:none}
+  .ask{margin-top:40px;padding-top:30px}
+  .ask-chips{flex-wrap:nowrap;overflow-x:auto;margin:18px calc(-1 * max(3vw,18px)) 0;padding:0 max(3vw,18px) 4px;scrollbar-width:none}
   .ask-chips::-webkit-scrollbar{display:none}
   .chip-q{flex:none}
 }
