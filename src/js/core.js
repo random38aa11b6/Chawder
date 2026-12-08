@@ -124,7 +124,7 @@ const PAL = {
   dark: { ink: '#fdf7f3', ink2: '#d6d3d4', mute: '#8c93a6', faint: '#5b6275', dim: '#3a4256', mint: '#70d8a7', coral: '#ff4d5e', amber: '#ffb547',
           field: '#151b28', field2: '#2a3346', chip: '#1a2131', chipMine: '#222b40', deep: '#080a10', scrim: 'rgba(8,10,16,.82)', shadow: 'rgba(0,0,0,.45)', glow: 0.06 },
   light: { ink: '#12151e', ink2: '#2b303e', mute: '#525a6b', faint: '#7a8090', dim: '#c3beb3', mint: '#10885c', coral: '#c01b33', amber: '#965700',
-           field: '#d6d1c6', field2: '#c9c3b7', chip: '#f2efe8', chipMine: '#e3efe8', deep: '#dcd7cd', scrim: 'rgba(242,239,232,.92)', shadow: 'rgba(45,38,28,.18)', glow: 0.12 }
+           field: '#bdb7ab', field2: '#a49e92', chip: '#f4f1ea', chipMine: '#e2eee6', deep: '#dcd7cd', scrim: 'rgba(242,239,232,.92)', shadow: 'rgba(45,38,28,.18)', glow: 0.12 }
 };
 const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const rgba = (hex, a) => { const [r, g, b] = hexRgb(hex); return `rgba(${r},${g},${b},${a})`; };

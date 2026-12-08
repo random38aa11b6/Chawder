@@ -32,8 +32,8 @@
   --blue:#2a4fb5;--blue-ink:#1b367f;--blue-bg:rgba(42,79,181,.08);--blue-line:rgba(42,79,181,.32);--slate:#9198ab;
   --top-bg:rgba(230,226,217,.86);--glass:rgba(242,239,232,.94);--scrim:rgba(30,28,24,.42);
   --drop-bg:rgba(230,226,217,.92);--hover-row:rgba(18,21,30,.035);--shadow:rgba(45,38,28,.16);--shadow-lg:rgba(45,38,28,.24)}
-/* the dark screens inside light mode */
-:root[data-theme=light] :is(.tool-hero,.term,.globe-stage,.verdict,.clock){color-scheme:dark;
+/* the dark screens inside light mode: only the homepage's terminal and globe */
+:root[data-theme=light] :is(.term,.globe-stage){color-scheme:dark;
   --night:#0c0f18;--deep:#080a10;--panel:#121725;--panel2:#181f30;--raise:#1f2738;
   --ink:#fdf7f3;--ink2:#d6d3d4;--mute:#8c93a6;--faint:#5b6275;
   --line:rgba(253,247,243,.08);--line2:rgba(253,247,243,.15);
@@ -52,8 +52,6 @@
   background-image:radial-gradient(circle at var(--gx,-9999px) var(--gy,-9999px),#fff 0,#fff calc(var(--gm,0px) - 5px),#12151e calc(var(--gm,0px) + 5px));
   filter:drop-shadow(0 0 .6px rgba(0,0,0,calc(var(--gs,0) * .55))) drop-shadow(0 0 2px rgba(0,0,0,calc(var(--gs,0) * .3)));transition:filter .4s,opacity .6s var(--ease),transform .6s var(--ease)}
 :root[data-theme=light] .globe-feed li span{color:var(--faint)}
-:root[data-theme=light] :is(.tool-hero,.verdict,.clock){border-color:#12151e;box-shadow:0 18px 40px -22px rgba(45,38,28,.3)}
-:root[data-theme=light] :is(.verdict,.clock){background-color:#121725}
 .logo-light{display:none}
 :root[data-theme=light] .logo-dark{display:none}
 :root[data-theme=light] .logo-light{display:block}
@@ -274,6 +272,7 @@ dialog p{color:var(--ink2)}
 .tool-head p{color:var(--mute);font-size:17px;margin-top:8px;max-width:62ch}
 .tool-head.has-hero{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,440px);align-items:center;padding-bottom:26px}
 .tool-hero{position:relative;height:210px;border-radius:var(--r);background:var(--deep);border:1px solid var(--line);overflow:hidden}
+:root[data-theme=light] .tool-hero{background:linear-gradient(160deg,#dfdace,#d5cfc3);border-color:rgba(18,21,30,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
 .tool-hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
 .tool-hero canvas.grabbing{cursor:grabbing}
 @media (max-width:980px){.tool-head.has-hero{grid-template-columns:auto minmax(0,1fr)}.tool-hero{grid-column:1/-1;height:190px}}

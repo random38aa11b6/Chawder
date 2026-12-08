@@ -12,7 +12,7 @@
 (function () {
 'use strict';
 const C = window.Chawder, { t } = C;
-const P = C.palDark;   // heroes are dark screens in both themes
+const P = C.pal;   // live palette: light heroes in light mode, dark in dark
 const MONO = '500 13px "Geist Mono", ui-monospace, monospace', SANS = '500 12.5px Geist, Vazirmatn, system-ui, sans-serif';
 const TONE = { no_threats_detected: 'ok', suspicious: 'warn', known_phishing: 'bad', known_malware: 'bad', incomplete: 'na' };
 const INK = { get ok() { return P.mint; }, get warn() { return P.amber; }, get bad() { return P.coral; }, get na() { return P.mute; } };
@@ -219,15 +219,23 @@ function hidden(box) {
   const scenery = (W, H) => {
     pic.width = bits.width = W; pic.height = bits.height = H;
     const a = pic.getContext('2d'), b = bits.getContext('2d');
+    const day = C.theme() === 'light';   // a morning scene in light mode, dusk in dark
     const g = a.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#16233f'); g.addColorStop(0.55, '#34497a'); g.addColorStop(1, '#d98f6a');
+    if (day) { g.addColorStop(0, '#8fb4d8'); g.addColorStop(0.6, '#cfdde6'); g.addColorStop(1, '#f1e6cf'); }
+    else { g.addColorStop(0, '#16233f'); g.addColorStop(0.55, '#34497a'); g.addColorStop(1, '#d98f6a'); }
     a.fillStyle = g; a.fillRect(0, 0, W, H);
-    a.fillStyle = '#ffd9a8'; a.beginPath(); a.arc(W * 0.72, H * 0.6, 24, 0, 7); a.fill();
-    a.fillStyle = '#0d1628'; a.beginPath(); a.moveTo(0, H);
+    if (day) { const sun = a.createRadialGradient(W * 0.72, H * 0.28, 0, W * 0.72, H * 0.28, 70); sun.addColorStop(0, 'rgba(255,248,220,.9)'); sun.addColorStop(1, 'rgba(255,248,220,0)'); a.fillStyle = sun; a.fillRect(0, 0, W, H); }
+    a.fillStyle = day ? '#fff6dc' : '#ffd9a8'; a.beginPath(); a.arc(W * 0.72, day ? H * 0.28 : H * 0.6, day ? 20 : 24, 0, 7); a.fill();
+    if (day) {   // far hills, then near hills
+      a.fillStyle = '#9bb3a6'; a.beginPath(); a.moveTo(0, H);
+      for (let k = 0; k <= W; k += 16) a.lineTo(k, H * 0.66 - Math.sin(k * 0.013 + 1) * 16 - Math.sin(k * 0.041) * 7);
+      a.lineTo(W, H); a.fill();
+    }
+    a.fillStyle = day ? '#5f8a6f' : '#0d1628'; a.beginPath(); a.moveTo(0, H);
     for (let k = 0; k <= W; k += 16) a.lineTo(k, H * 0.74 - Math.sin(k * 0.02) * 20 - Math.sin(k * 0.053) * 10);
     a.lineTo(W, H); a.fill();
-    b.fillStyle = '#080a10'; b.fillRect(0, 0, W, H);
-    for (let n = 0; n < W * H / 7; n++) { b.fillStyle = Math.random() < 0.5 ? '#1f2738' : '#2a3346'; b.fillRect(Math.random() * W | 0, Math.random() * H | 0, 2, 2); }
+    b.fillStyle = day ? '#e6e2d9' : '#080a10'; b.fillRect(0, 0, W, H);
+    for (let n = 0; n < W * H / 7; n++) { b.fillStyle = day ? (Math.random() < 0.5 ? '#cdc7bb' : '#bdb6a9') : (Math.random() < 0.5 ? '#1f2738' : '#2a3346'); b.fillRect(Math.random() * W | 0, Math.random() * H | 0, 2, 2); }
     b.font = '900 30px Doto, "Geist Mono", monospace'; b.fillStyle = P.mint; b.textAlign = 'center'; b.textBaseline = 'middle';
     b.fillText('MEET AT 9', W / 2, H / 2);
   };
@@ -246,14 +254,15 @@ function hidden(box) {
   };
   const s = stage(box, (s, now) => {
     const { x, W, H } = s, R = Math.min(58, H * 0.3);
-    const key = W + 'x' + H + (isMine ? 'p' : '');
+    const key = W + 'x' + H + (isMine ? 'p' : '') + C.theme();
     if (built !== key) { (isMine ? fromPhoto : scenery)(W, H); built = key; }
     if (!grabbed && now - idleSince > 2500) { lx = W / 2 + Math.cos(now / 1700) * W * 0.3; ly = H / 2 + Math.sin(now / 1300) * H * 0.2; }
     x.drawImage(pic, 0, 0, W, H);
     x.save(); x.beginPath(); x.arc(lx, ly, R, 0, 7); x.clip(); x.drawImage(bits, 0, 0, W, H); x.restore();
     x.strokeStyle = P.mint; x.lineWidth = 2; x.beginPath(); x.arc(lx, ly, R, 0, 7); x.stroke();
     x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(lx + R * 0.72, ly + R * 0.72); x.lineTo(lx + R * 1.15, ly + R * 1.15); x.stroke();
-    x.font = SANS; x.fillStyle = 'rgba(253,247,243,.9)'; x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 6;
+    const dayLabel = C.theme() === 'light' && !isMine;
+    x.font = SANS; x.fillStyle = dayLabel ? 'rgba(18,21,30,.82)' : 'rgba(253,247,243,.9)'; x.shadowColor = dayLabel ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.6)'; x.shadowBlur = 6;
     x.textAlign = 'end'; x.fillText(t(isMine ? 'hero_lens_mine' : 'hero_lens'), W - 12, 20); x.textAlign = 'start'; x.shadowColor = 'transparent';
     s.inLens = Math.hypot(s.px - lx, s.py - ly) < R;
     s.c.style.cursor = grabbed ? 'grabbing' : s.inLens ? 'grab' : '';
