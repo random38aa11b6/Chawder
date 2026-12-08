@@ -84,16 +84,21 @@ class UrlScanner(Scanner):
 
         self._structure(result, raw_had_bidi=bidi, host=host, unicode_host=unicode_host, parts=parts,
                         domain=domain, is_ip=is_ip)
+        # The slow lookups (domain registration, DNS) start at once and run side by side with the blocklists;
+        # the website checkup starts as soon as no blocklist has flagged the link, so a known phishing site is
+        # never contacted. The results are still applied in the same order as before.
+        registration = _POOL.submit(self.rdap.domain, domain) if not is_ip else None
+        resolved = _POOL.submit(self.dns.resolve, self._ascii(host), "A") if not is_ip else None
         hits = self._reputation(result, clean_url, unicode_host)
+        future = _POOL.submit(self.auditor.audit, clean_url) if audit and self.auditor and not hits else None
         if not is_ip:
             self._popularity(result, domain)
-            self._registration(result, domain)
-            self._dns(result, host)
+            self._registration(result, domain, registration)
+            self._dns(result, host, resolved)
         else:
             result.add_pivot("ip", host)
         result.verdict = self._decide(result, hits)
-        if audit and self.auditor and not result.verdict.is_threat:
-            future = _POOL.submit(self.auditor.audit, clean_url)
+        if future and not result.verdict.is_threat:
             try:
                 result.details["site_security"] = future.result(timeout=self.audit_timeout)
                 result.checks_run.append("site_security")
@@ -210,10 +215,10 @@ class UrlScanner(Scanner):
         if rank is not None and rank <= POPULAR_RANK:
             result.findings.append(Finding.of("popular_site", Severity.INFO, rank=rank))
 
-    def _registration(self, result: ScanResult, domain: str) -> None:
+    def _registration(self, result: ScanResult, domain: str, pending=None) -> None:
         result.checks_run.append("rdap")
         try:
-            info = self.rdap.domain(domain)
+            info = pending.result() if pending else self.rdap.domain(domain)
         except ProviderUnavailable:
             result.checks_failed.append("rdap")
             return
@@ -227,10 +232,10 @@ class UrlScanner(Scanner):
             if age < NEW_DOMAIN_DAYS:
                 result.findings.append(Finding.of("new_domain", Severity.MEDIUM, days=age))
 
-    def _dns(self, result: ScanResult, host: str) -> None:
+    def _dns(self, result: ScanResult, host: str, pending=None) -> None:
         result.checks_run.append("dns")
         try:
-            addresses = self.dns.resolve(self._ascii(host), "A")
+            addresses = pending.result() if pending else self.dns.resolve(self._ascii(host), "A")
         except ProviderUnavailable:
             result.checks_failed.append("dns")
             return

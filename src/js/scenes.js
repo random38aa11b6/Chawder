@@ -82,46 +82,80 @@ function caption(x, text, px, py, col, a, align = 'center') { x.globalAlpha = a;
 /* ---------- link: the link's journey through the checks ---------- */
 function link(section) {
   const KEYS = ['phishing_database', 'openphish', 'rdap', 'dns', 'site_security'];
-  let state = 'idle', host = '', tone = 'na', since = 0, from = 0, litAt = [];
+  const PACE = 520, MOVE = 420, SNAP = 380, REPORT = 520;   // ms: per check while waiting, to the catch, the snap, the report line
+  // which check caught the link: the checkpoint the comet is stopped at (n = only the verdict could judge it)
+  const CATCH = { phishing_database: 1, openphish: 2, phishing_army: 2, virustotal: 2, safe_browsing: 2, new_domain: 3, does_not_resolve: 4 };
+  let state = 'idle', host = '', tone = 'na', since = 0, from = 0, litAt = [], at = 0, bits = [];
+  const backOut = k => { const c = 1.9; k = clamp(k) - 1; return 1 + (c + 1) * k * k * k + c * k * k; };
   const s = stage(section, (s, now) => {
     const { x, r } = s, P = C.pal, n = KEYS.length + 1;
     const lift = Math.min(36, r.h * 0.08);
     const pts = [[r.x + 6, r.cy + r.h * 0.04]];
     const zig = [-0.22, 0.18, -0.12, 0.24, -0.2, 0.02];
     for (let i = 0; i < n; i++) pts.push([r.x + r.w * (0.12 + i * (0.74 / (n - 1))), r.cy + zig[i] * r.h]);
+    const posAt = g => { const i = Math.min(n - 1, Math.max(0, Math.floor(g))); return arcAt(pts[i], pts[i + 1], g - i, lift); };
+    const caught = state === 'done' && at < n;
     // where the comet is, in segments along the route (0 = start, n = the verdict ring)
-    let p;
+    let p, hit = -1;
     if (state === 'idle') p = ((now - s.t0) / 1150) % (n + 1.6);
     else if (state === 'typing') p = 0;
-    else if (state === 'scan') { const k = (now - since) / 820; p = k < n - 1 ? k : n - 1 - 0.18 + Math.sin(now / 260) * 0.12; }
-    else p = from + (n - from) * ease((now - since) / 700);
-    // the dotted route
+    else if (state === 'scan') { const k = (now - since) / PACE; p = k < n - 1 ? k : n - 1 - 0.18 + Math.sin(now / 260) * 0.12; }
+    else { const target = caught ? at : n, k = (now - since) / MOVE; p = from + (target - from) * ease(k); if (k >= 1) hit = now - since - MOVE; }
+    const red = P.coral, R0 = Math.max(14, Math.min(22, r.h * 0.03));
+    // the dotted route; after a catch, the rest of it goes quiet
     for (let i = 0; i < n; i++) for (let k = 0; k <= 24; k++) {
-      const f = k / 24, q = arcAt(pts[i], pts[i + 1], f, lift), passed = i + f < p && state !== 'idle';
-      x.globalAlpha = (passed ? 0.7 : 0.3) * rv(s, q[0], q[1]); x.fillStyle = passed ? P.mint : P.mute; sq(x, q[0], q[1], passed ? 2.6 : 2);
+      const f = k / 24, q = arcAt(pts[i], pts[i + 1], f, lift), passed = i + f < p && state !== 'idle', beyond = caught && i + f > at;
+      x.globalAlpha = (passed ? 0.7 : beyond ? 0.12 : 0.3) * rv(s, q[0], q[1]); x.fillStyle = passed ? (caught && hit >= 0 ? red : P.mint) : P.mute; sq(x, q[0], q[1], passed ? 2.6 : 2);
+    }
+    // after a catch: a red report line arcs from the catch to the verdict ring, above the quiet route
+    if (caught && hit > SNAP * 0.6) {
+      const k = ease((hit - SNAP * 0.6) / REPORT), a = pts[at], b = pts[n];
+      for (let j = 0; j <= 40; j++) { const f = j / 40; if (f > k) break; const q = arcAt(a, b, f, lift * 1.8); x.globalAlpha = 0.85 * (0.4 + 0.6 * f); x.fillStyle = red; sq(x, q[0], q[1], 2.4); }
     }
     // the checkpoints
     for (let i = 1; i <= n; i++) {
-      const [cx, cy] = pts[i], last = i === n, R = Math.max(14, Math.min(22, r.h * 0.03)) * (last ? 1.75 : 1), reached = p >= i - 0.02;
+      const [cx, cy] = pts[i], last = i === n, R = R0 * (last ? 1.75 : 1);
+      let reached = p >= i - 0.02;
+      if (caught && last) reached = hit > SNAP * 0.6 + REPORT;
+      if (caught && !last && i > at) reached = false;
       if (reached && !litAt[i]) litAt[i] = now; if (!reached) litAt[i] = 0;
-      const col = last ? (state === 'done' && reached ? ink(tone) : P.mute) : reached ? P.mint : P.mute;
-      x.globalAlpha = (reached ? (state === 'idle' ? 0.6 : 1) : 0.4) * rv(s, cx, cy); x.fillStyle = col;
-      ringDots(x, cx, cy, R, last ? 40 : 26, last ? 2.8 : 2.4);
-      if (reached) { x.globalAlpha *= 0.9; sq(x, cx, cy, last ? 6 : 4); }
-      if (litAt[i]) { const k = clamp((now - litAt[i]) / 900); if (k < 1) ping(x, cx, cy, R, R + 34, k, col, 0.6); }
+      const isCatch = caught && i === at && hit >= 0;
+      let col = last ? (state === 'done' && reached ? ink(tone) : P.mute) : reached ? P.mint : P.mute;
+      let RR = R;
+      const alpha = reached ? (state === 'idle' ? 0.6 : 1) : caught && i > at ? 0.18 : 0.4;
+      if (isCatch) {   // the ring snaps shut around the link: starts wide, closes past its size and settles
+        col = red; RR = R * (1.9 - 1.05 * backOut(hit / SNAP));
+        const glow = x.createRadialGradient(cx, cy, 0, cx, cy, R * 3);
+        glow.addColorStop(0, C.rgba(P.coral, 0.22 * clamp(1 - hit / 2400, 0.35))); glow.addColorStop(1, C.rgba(P.coral, 0));
+        x.globalAlpha = rv(s, cx, cy); x.fillStyle = glow; x.fillRect(cx - R * 3, cy - R * 3, R * 6, R * 6);
+      }
+      x.globalAlpha = (isCatch ? 1 : alpha) * rv(s, cx, cy); x.fillStyle = col;
+      ringDots(x, cx, cy, RR, last ? 40 : 26, last || isCatch ? 2.8 : 2.4);
+      if (isCatch) { ringDots(x, cx, cy, RR * 0.55, 14, 2.2); sq(x, cx, cy, 7); }
+      else if (reached) { x.globalAlpha *= 0.9; sq(x, cx, cy, last ? 6 : 4); }
+      if (isCatch) for (let q = 0; q < 2; q++) { const k = (hit - q * 160) / 1100; if (k > 0 && k < 1) ping(x, cx, cy, R * 0.8, R * 4.2, ease(k), red, 0.8); }
+      else if (litAt[i]) { const k = clamp((now - litAt[i]) / 900); if (k < 1) ping(x, cx, cy, R, R + 34, k, col, 0.6); }
+      if (isCatch && hit > 1400) ping(x, cx, cy, R, R + 30, ((hit - 1400) / 1800) % 1, red, 0.35);
       if (last && state === 'done' && reached) ping(x, cx, cy, R, R + 46, ((now - since) / 1600) % 1, col, 0.45);
       const label = last ? (state === 'done' && reached ? t(WORD[tone]) : '') : t('chk_' + KEYS[i - 1]);
       if (last && label) { x.globalAlpha = rv(s, cx, cy); x.font = DOTO(Math.max(18, Math.min(26, r.w / 22))); const tw = x.measureText(label).width, tx = clamp(cx, r.x + tw / 2, r.x + r.w - tw / 2); x.textAlign = 'center'; x.fillStyle = col; x.fillText(label, tx, cy + R + 40); x.textAlign = 'start'; }
-      else if (label && s.W >= 900) caption(x, label, cx, cy + R + 22, P.mute, 0.85 * rv(s, cx, cy));
+      else if (label && s.W >= 900) caption(x, label, cx, cy + R + 22, isCatch ? red : P.mute, (isCatch ? 1 : caught && i > at ? 0.4 : 0.85) * rv(s, cx, cy));
       // narrow screens: no room for every name, so only the check the link is at is named, under the route
-      else if (label && i === Math.min(n - 1, Math.max(1, Math.ceil(p - 0.02)))) caption(x, label, r.cx, r.y + r.h * 0.78, P.ink, 0.75 * s.intro);
+      else if (label && i === (caught ? at : Math.min(n - 1, Math.max(1, Math.ceil(p - 0.02))))) caption(x, label, r.cx, r.y + r.h * 0.78, isCatch ? red : P.ink, 0.75 * s.intro);
     }
-    // the comet: your link (bright) or a sample link wandering through (red, faint)
-    const col = state === 'idle' ? P.coral : state === 'done' ? ink(tone) : P.ink;
-    for (let j = 0; j < 9; j++) {
-      const g = p - j * 0.045; if (g < 0 || g > n) continue;
-      const i = Math.min(n - 1, Math.floor(g)), q = arcAt(pts[i], pts[i + 1], g - i, lift), sz = 6 - j * 0.5;
-      x.globalAlpha = (state === 'idle' ? 0.75 : 1) * (1 - j / 9) * rv(s, q[0], q[1]); x.fillStyle = col; sq(x, q[0], q[1], sz);
+    // the comet: a sample link wandering through (red, faint), yours (bright), or yours bursting where it was caught
+    if (caught && hit >= 0) {
+      const [cx, cy] = pts[at];
+      if (!bits.length) bits = Array.from({ length: 26 }, (_, i) => ({ a: i / 26 * Math.PI * 2 + Math.random() * 0.3, v: 26 + Math.random() * 46, sz: 2 + Math.random() * 2.6 }));
+      const k = 1 - Math.exp(-hit / 240), fade = clamp(1 - hit / 1100);
+      if (fade > 0) bits.forEach(b => { x.globalAlpha = fade; x.fillStyle = red; sq(x, cx + Math.cos(b.a) * b.v * k, cy + Math.sin(b.a) * b.v * k + hit * hit * 0.00002, b.sz * (0.5 + fade * 0.5)); });
+    } else {
+      const col = state === 'idle' ? P.coral : state === 'done' ? ink(tone) : P.ink;
+      for (let j = 0; j < 9; j++) {
+        const g = p - j * 0.045; if (g < 0 || g > n) continue;
+        const q = posAt(g), sz = 6 - j * 0.5;
+        x.globalAlpha = (state === 'idle' ? 0.75 : 1) * (1 - j / 9) * rv(s, q[0], q[1]); x.fillStyle = col; sq(x, q[0], q[1], sz);
+      }
     }
     if (state === 'typing' || (state !== 'idle' && host)) {
       const a = state === 'typing' ? 0.6 + 0.4 * Math.sin(now / 300) : 0.85;
@@ -129,8 +163,18 @@ function link(section) {
     }
   });
   C.on('hero:url', v => { if (state === 'scan') return; host = hostOf(String(v || '').trim()); state = host ? 'typing' : 'idle'; litAt = []; });
-  C.on('scan:start', () => { if (!host) return; state = 'scan'; since = performance.now(); litAt = []; C.sound.play('scan'); });
-  C.on('result', r => { if (r.kind !== 'url' || state !== 'scan') return; const n = KEYS.length + 1; from = Math.min(n - 1, (performance.now() - since) / 820); state = 'done'; tone = TONE[r.verdict] || 'na'; since = performance.now(); });
+  C.on('scan:start', () => { if (!host) return; state = 'scan'; since = performance.now(); litAt = []; bits = []; C.sound.play('scan'); });
+  C.on('result', r => {
+    if (r.kind !== 'url' || state !== 'scan') return;
+    const n = KEYS.length + 1;
+    from = Math.min(n - 1, (performance.now() - since) / PACE); state = 'done'; tone = TONE[r.verdict] || 'na'; since = performance.now(); bits = [];
+    at = n;
+    if (tone === 'bad' || tone === 'warn') {
+      const spots = (r.findings || []).map(f => CATCH[f.source] || CATCH[f.code]).filter(Boolean);
+      at = spots.length ? Math.min(...spots) : n;
+      from = Math.min(from, at);   // never back past the catch
+    }
+  });
   C.on('scan:error', () => { state = host ? 'typing' : 'idle'; });
   return s;
 }
@@ -199,7 +243,7 @@ function qr(section) {
       x.globalAlpha = a * rv(s, px, py); x.fillStyle = col; x.fillRect(px - sz / 2, py - sz / 2, sz, sz);
     }
     if (done) {   // where the code leads: a dotted path out of the code to its real destination
-      const a = [r.cx, r.cy], b = [Math.min(r.x + r.w - 10, ox + n * m + 10), oy - 18], k = ease((now - since) / 1100), col = ink(tone);
+      const a = [r.cx, r.cy], b = [Math.min(r.x + r.w - 10, ox + n * m + 10), oy - 18], k = ease((now - since) / 700), col = ink(tone);
       for (let j = 0; j <= 40; j++) { const f = j / 40; if (f > k) break; const q = arcAt(a, b, f, 40); x.globalAlpha = 0.95; x.fillStyle = col; sq(x, q[0], q[1], 3); }
       x.globalAlpha = 1; x.fillStyle = col; sq(x, a[0], a[1], 8);
       if (k >= 1) { ping(x, b[0], b[1], 4, 30, ((now - since) / 1500) % 1, col, 0.6); x.font = DOTO(20); x.textAlign = 'end'; x.fillStyle = col; x.fillText(cut(dest, 30), b[0], b[1] - 16); caption(x, t(WORD[tone]), b[0], b[1] - 42, col, 0.9, 'end'); }
@@ -274,7 +318,7 @@ function ip(section) {
     }
     if (state === 'scan') ping(x, home[0], home[1], 4, 40, ((now - since) / 900) % 1, P.mint, 0.7);
     if (state === 'done' && target) {
-      const b = at(target.lat, target.lon), k = ease((now - since) / 1200), col = ink(target.tone), lift = Math.min(90, Math.hypot(b[0] - home[0], b[1] - home[1]) * 0.35);
+      const b = at(target.lat, target.lon), k = ease((now - since) / 750), col = ink(target.tone), lift = Math.min(90, Math.hypot(b[0] - home[0], b[1] - home[1]) * 0.35);
       for (let j = 0; j <= 50; j++) { const f = j / 50; if (f > k) break; const q = arcAt(home, b, f, lift); x.globalAlpha = 0.9; x.fillStyle = P.coral; sq(x, q[0], q[1], 2.6); }
       if (k >= 1) {
         for (let q = 0; q < 3; q++) ping(x, b[0], b[1], 3, 44, ((now - since) / 1600 + q / 3) % 1, col, 0.7);
@@ -388,7 +432,7 @@ function hidden(section) {
 }
 
 /* after a verdict, bring the results into view once the scene has shown it */
-C.on('result', () => setTimeout(() => { const o = document.querySelector('.tool-results #out'); if (o && o.firstChild) o.scrollIntoView({ behavior: C.reduce ? 'auto' : 'smooth', block: 'start' }); }, C.reduce ? 0 : 1100));
+C.on('result', r => setTimeout(() => { const o = document.querySelector('.tool-results #out'); if (o && o.firstChild) o.scrollIntoView({ behavior: C.reduce ? 'auto' : 'smooth', block: 'start' }); }, C.reduce ? 0 : r && ['known_phishing', 'known_malware', 'suspicious'].includes(r.verdict) ? 1700 : 750));
 
 const KINDS = { link, file, qr, password, ip, face, hidden };
 C.ready.then(() => document.querySelectorAll('[data-scene]').forEach(el => KINDS[el.dataset.scene] && KINDS[el.dataset.scene](el)));
