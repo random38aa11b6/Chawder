@@ -65,7 +65,7 @@ class PixelEye {
       // light mode: a soft eye-shaped shade, darkest at the centre, so the eye lifts off the paper
       ctx.save(); ctx.translate(cx, cy); ctx.scale(1, 0.56);
       const R = hw * 1.55, sh = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
-      sh.addColorStop(0, 'rgba(18,21,30,.13)'); sh.addColorStop(0.45, 'rgba(18,21,30,.07)'); sh.addColorStop(1, 'rgba(18,21,30,0)');
+      sh.addColorStop(0, 'rgba(18,21,30,.19)'); sh.addColorStop(0.2, 'rgba(18,21,30,.15)'); sh.addColorStop(0.5, 'rgba(18,21,30,.07)'); sh.addColorStop(1, 'rgba(18,21,30,0)');
       ctx.globalAlpha = s.open; ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, 0, R, 0, 7); ctx.fill();
       ctx.restore(); ctx.globalAlpha = 1;
     }

@@ -134,8 +134,8 @@ function globe(origin) {
     if (C.theme() === 'light') {
       // light mode: the globe brings its own night with it, a darkness that spreads as it drops and comes closer
       const inner = L.R * 0.98, outer = L.R * (1.8 + 1.9 * L.grow), sh = ctx.createRadialGradient(L.cx, L.cy, inner, L.cx, L.cy, outer);
-      sh.addColorStop(0, 'rgba(12,15,24,1)'); sh.addColorStop(0.22, 'rgba(12,15,24,.97)'); sh.addColorStop(0.5, 'rgba(12,15,24,.68)');
-      sh.addColorStop(0.75, 'rgba(12,15,24,.3)'); sh.addColorStop(0.9, 'rgba(12,15,24,.09)'); sh.addColorStop(1, 'rgba(12,15,24,0)');
+      // many stops along one smooth curve, so the fade has no visible steps or bands
+      for (let i = 0; i <= 40; i++) { const t = i / 40, x = Math.pow(t, 1.4); sh.addColorStop(t, `rgba(12,15,24,${(1 - x * x * x * (x * (x * 6 - 15) + 10)).toFixed(4)})`); }
       ctx.globalAlpha = L.alpha; ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
       // words switch from ink to white where the shadow is about half dark, and get a faint dark outline only near that edge
       const cr = c.getBoundingClientRect(), gx = cr.left + L.cx, gy = cr.top + L.cy, mid = inner + (outer - inner) * 0.6 * L.alpha;
