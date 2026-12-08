@@ -133,12 +133,21 @@ function globe(origin) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     if (C.theme() === 'light') {
       // light mode: the globe brings its own night with it, a darkness that spreads as it drops and comes closer
-      const inner = L.R * 0.98, outer = L.R * (1.8 + 1.9 * L.grow), sh = ctx.createRadialGradient(L.cx, L.cy, inner, L.cx, L.cy, outer);
+      // the fade is sized by the screen as well as the globe, so big screens get a longer, softer fall-off
+      const inner = L.R * 0.98, outer = inner + Math.max(L.R * (0.9 + 1.6 * L.grow), Math.hypot(W, H) * (0.32 + 0.3 * L.grow));
+      const sh = ctx.createRadialGradient(L.cx, L.cy, inner, L.cx, L.cy, outer);
+      const curve = t => { const x = Math.pow(t, 1.4); return 1 - x * x * x * (x * (x * 6 - 15) + 10); };
       // many stops along one smooth curve, so the fade has no visible steps or bands
-      for (let i = 0; i <= 40; i++) { const t = i / 40, x = Math.pow(t, 1.4); sh.addColorStop(t, `rgba(12,15,24,${(1 - x * x * x * (x * (x * 6 - 15) + 10)).toFixed(4)})`); }
+      for (let i = 0; i <= 48; i++) { const t = i / 48; sh.addColorStop(t, `rgba(12,15,24,${curve(t).toFixed(4)})`); }
       ctx.globalAlpha = L.alpha; ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+      // once the globe has come all the way in, the night covers the whole screen
+      const full = clamp((L.grow - 0.72) / 0.28), k = full * full * (3 - 2 * full);
+      if (k > 0) { ctx.globalAlpha = k; ctx.fillStyle = '#0c0f18'; ctx.fillRect(0, 0, W, H); }
       // words switch from ink to white where the shadow is about half dark, and get a faint dark outline only near that edge
-      const cr = c.getBoundingClientRect(), gx = cr.left + L.cx, gy = cr.top + L.cy, mid = inner + (outer - inner) * 0.6 * L.alpha;
+      const cr = c.getBoundingClientRect(), gx = cr.left + L.cx, gy = cr.top + L.cy, want = k >= 0.5 ? -1 : (0.5 - k) / (1 - k);
+      // where the shadow is half dark: solve curve(t) = want along the fade
+      let lo = 0, hi = 1; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (curve(m) > want) lo = m; else hi = m; }
+      const mid = want < 0 ? 1e5 : inner + (outer - inner) * lo * L.alpha;
       for (const w of words) {
         const b = w.getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) continue;
         const d = Math.hypot(Math.max(b.left - gx, 0, gx - b.right), Math.max(b.top - gy, 0, gy - b.bottom));

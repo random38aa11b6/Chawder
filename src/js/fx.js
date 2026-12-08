@@ -82,7 +82,7 @@ class PixelEye {
         const di = Math.hypot(x - ix, y - iy);
         if (di < pupilR) continue;
         if (di < irisR) { const spoke = 0.5 + 0.5 * Math.sin(Math.atan2(y - iy, x - ix) * 14 + tt * (m === 'scan' ? 4 : 0.8) + di * 0.05); sz = (this.mini ? 1.2 : 2) + spoke * (this.mini ? 1.2 : 2.4); col = acc; a = 0.5 + spoke * 0.45; }
-        else { sz = (this.mini ? 1.3 : 2 + Math.sin(x * 0.05 + y * 0.04 + tt * 1.5) * 0.5); col = danger ? SOFTRED : INK; a = C.theme() === 'light' ? 0.62 : 0.4; }
+        else { sz = (this.mini ? 1.3 : 2 + Math.sin(x * 0.05 + y * 0.04 + tt * 1.5) * 0.5); if (C.theme() === 'light') { col = danger ? SOFTRED : '#05070b'; a = danger ? 0.7 : 0.94; } else { col = danger ? SOFTRED : INK; a = 0.4; } }
       } else if (edge) { sz = this.mini ? 2 : 3.2; col = acc; a = 0.9; }
       else if (this.mini) continue;
       else {
