@@ -307,8 +307,10 @@ function hiddenParts(result, opts) {
     row.append(img, info);
     main.push(block('hidden_gps', row));
   }
-  rail.push(block('details_title', facts([['d_format', d.format], ['d_dimensions', d.width ? `${d.width} × ${d.height}` : null],
-    ['d_device', meta.device], ['d_taken', meta.taken], ['d_sha256', d.sha256, { ind: true }]])));
+  const about = block('details_title', facts([['d_format', d.format], ['d_dimensions', d.width ? `${d.width} × ${d.height}` : null],
+    ['d_device', meta.device], ['d_taken', meta.taken]]));
+  if (d.sha256) { const det = el('details', 'sec-fix'); det.append(el('summary', null, t('d_sha256')), kv([['d_sha256', d.sha256, { ind: true }]])); about.appendChild(det); }
+  rail.push(about);
   if (d.appended && opts.file) {
     const btn = el('button', 'btn btn-primary btn-sm', t('hidden_extract'));
     btn.type = 'button';

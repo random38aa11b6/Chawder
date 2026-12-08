@@ -620,5 +620,7 @@
   "ask_q_ip": "Can someone find me with my IP address?",
   "ask_q_ports": "What are open ports?",
   "ask_q_hidden": "How do I remove hidden data from my photos?",
-  "f_blocklisted": "This link is on the {source}."
+  "f_blocklisted": "This link is on the {source}.",
+  "hidden_change": "Choose another photo",
+  "hidden_pw_toggle": "Message locked with a password?"
 }

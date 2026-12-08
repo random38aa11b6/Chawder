@@ -12,13 +12,15 @@
         </div>
         <label class="dropzone" id="zone">
           <svg class="glyph" aria-hidden="true"><use href="#i-upload"/></svg>
-          <b data-i18n="hidden_drop">Choose or drop a photo</b>
-          <span class="hint" data-i18n="hidden_drop_hint"></span>
+          <img class="zone-thumb" id="thumb" alt="" hidden>
+          <b id="zone-title" data-i18n="hidden_drop">Choose or drop a photo</b>
+          <span class="hint" id="zone-hint" data-i18n="hidden_drop_hint"></span>
           <input type="file" id="pick" accept="image/jpeg,image/png,image/webp,image/tiff,image/bmp" hidden>
         </label>
         <div data-panel="inspect">
-          <label class="field" style="margin-top:14px"><span data-i18n="hidden_pw_opt">Password (only if the message is locked)</span>
-            <input class="input" id="inspect-pw" type="password" autocomplete="off" dir="ltr"></label>
+          <details class="opt"><summary data-i18n="hidden_pw_toggle">Message locked with a password?</summary>
+            <label class="field"><span data-i18n="hidden_pw_opt">Password (only if the message is locked)</span>
+            <input class="input" id="inspect-pw" type="password" autocomplete="off" dir="ltr"></label></details>
           <p class="hint" data-i18n="hidden_samples" hidden></p>
           <div class="samples" hidden>
             <button type="button" data-sample="gps-landscape.jpg" data-i18n-title="hidden_sample_gps"><img src="/assets/samples/gps-landscape.jpg" alt="" loading="lazy"></button>
@@ -36,7 +38,6 @@
           <button class="btn btn-primary" type="button" id="clean-go" style="width:100%" data-i18n="hidden_clean_go">Download a clean copy</button>
           <p class="hint" style="margin-top:10px" data-i18n="hidden_clean_hint"></p>
         </div>
-        <div class="preview" id="preview" hidden></div>
       </div>
   </div></div>
 </section>

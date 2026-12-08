@@ -320,6 +320,18 @@ textarea.input{min-height:110px;resize:vertical}
 .tabs{display:flex;gap:4px;padding:4px;background:var(--deep);border:1px solid var(--line);border-radius:14px;margin-bottom:18px}
 .tabs button{flex:1;border:0;background:transparent;padding:9px 10px;border-radius:10px;cursor:pointer;color:var(--mute);font-weight:540}
 .tabs button[aria-selected=true]{background:var(--panel2);color:var(--ink)}
+.tool-col .tabs button{flex:1 1 auto;white-space:nowrap;padding-inline:8px}
+@media (max-width:380px){.tool-col .tabs button{white-space:normal}}
+/* hidden-data card: the chosen photo becomes a thumbnail row; the password waits behind a toggle */
+.dropzone .zone-thumb{display:none}
+.dropzone.has{grid-template-columns:56px minmax(0,1fr);place-items:center start;text-align:start;gap:2px 14px;padding:12px 14px}
+.dropzone.has svg{display:none}
+.dropzone.has .zone-thumb{display:block;grid-row:span 2;width:56px;height:56px;object-fit:cover;border-radius:10px}
+.dropzone.has b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opt{margin-top:14px;font-size:14px}
+.opt summary{cursor:pointer;color:var(--mute);list-style:none}.opt summary::-webkit-details-marker{display:none}
+.opt summary::before{content:"+";display:inline-block;width:16px}.opt[open] summary::before{content:"−"}
+.opt .field{margin:10px 0 0}
 .samples{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .samples button{padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:none;cursor:pointer;aspect-ratio:3/2;transition:border-color .2s}
 .samples button:hover{border-color:var(--mint)}

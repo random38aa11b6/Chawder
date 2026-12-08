@@ -3,14 +3,16 @@
 'use strict';
 const C = window.Chawder, API = window.ChawderApi, { $, $$, t } = C;
 C.ready.then(() => {
-  const out = $('#out'), pick = $('#pick'), zone = $('#zone'), preview = $('#preview');
+  const out = $('#out'), pick = $('#pick'), zone = $('#zone'), thumb = $('#thumb');
   let tab = 'inspect', current = null;
   const stem = name => (name || 'photo').replace(/\.[^.]+$/, '');
   async function setFile(file) {
     if (!file) return;
     current = file;
     const img = new Image(); img.src = URL.createObjectURL(file); img.alt = '';
-    preview.innerHTML = ''; preview.appendChild(img); preview.hidden = false;
+    // the chosen photo shows as a small thumbnail in the drop zone; the scene above shows it large
+    thumb.src = img.src; thumb.hidden = false; zone.classList.add('has');
+    $('#zone-title').textContent = file.name; $('#zone-hint').textContent = t('hidden_change');
     C.emit('hero:image', img);
     if (tab === 'inspect') inspect(file, img);
   }

@@ -620,5 +620,7 @@
   "ask_q_ip": "IP adresimle beni bulabilirler mi?",
   "ask_q_ports": "Açık portlar nedir?",
   "ask_q_hidden": "Fotoğraflarımdaki gizli verileri nasıl silerim?",
-  "f_blocklisted": "Bu bağlantı {source} listesinde."
+  "f_blocklisted": "Bu bağlantı {source} listesinde.",
+  "hidden_change": "Başka bir fotoğraf seç",
+  "hidden_pw_toggle": "Mesaj şifreyle kilitli mi?"
 }
