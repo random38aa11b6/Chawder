@@ -44,7 +44,10 @@
   --on-color:#fff;--top-bg:rgba(12,15,24,.78);--glass:rgba(18,23,37,.86);--scrim:rgba(5,7,12,.62);
   --drop-bg:rgba(8,10,16,.82);--hover-row:rgba(253,247,243,.02);--shadow:rgba(0,0,0,.35);--shadow-lg:rgba(0,0,0,.75);
   color:var(--ink)}
-:root[data-theme=light] .globe-stage{margin-top:0;padding-top:60px;background:linear-gradient(#e6e2d9,#0c0f18 260px,#0c0f18 calc(100% - 260px),#e6e2d9)}
+:root[data-theme=light] .globe-stage{color:var(--ink)}
+/* light mode: the globe is a dark rounded screen set into the paper, like the terminal above it */
+:root[data-theme=light] .globe-sticky{top:12px;height:calc(100svh - 24px);margin:0 clamp(10px,2vw,24px);border-radius:28px;background:#0c0f18;box-shadow:0 30px 70px -36px rgba(45,38,28,.45)}
+@media (prefers-reduced-motion:reduce){:root[data-theme=light] .globe-sticky{height:auto;min-height:calc(100vh - 24px)}}
 :root[data-theme=light] :is(.tool-hero,.verdict,.clock){border-color:#12151e;box-shadow:0 18px 40px -22px rgba(45,38,28,.3)}
 :root[data-theme=light] :is(.verdict,.clock){background-color:#121725}
 .logo-light{display:none}
@@ -226,7 +229,7 @@ dialog p{color:var(--ink2)}
 .globe-feed li{display:flex;gap:10px;opacity:0;transform:translateX(-8px);transition:opacity .4s,transform .4s;transition-delay:calc(var(--i) * 90ms)}
 .globe-feed.on li{opacity:1;transform:none}
 .globe-feed li b{color:var(--coral);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
-.globe-feed li span{color:var(--faint)}
+.globe-feed li span{color:var(--faint);white-space:nowrap;flex:none}
 .globe-hint{margin-top:20px;font-size:13px;color:var(--faint)}
 .globe-tip{position:absolute;z-index:3;pointer-events:none;background:var(--deep);border:1px solid var(--line2);border-radius:10px;padding:6px 10px;font:12.5px var(--mono);color:var(--ink);transform:translate(-50%,calc(-100% - 12px));white-space:nowrap}
 .globe-tip small{display:block;color:var(--coral);font-family:var(--ff)}
