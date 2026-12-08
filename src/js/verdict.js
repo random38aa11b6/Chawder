@@ -50,6 +50,20 @@ function block(titleKey, ...children) {
   children.filter(Boolean).forEach(c => p.appendChild(c));
   return p;
 }
+/* On phones a section of the facts column shows as one row: its title and its key fact; tapping opens it.
+   On larger screens the CSS shows the same heading as a plain title, always open. */
+function fold(sec) {
+  const h = sec.querySelector(':scope > h3');
+  if (!h) return;
+  const btn = el('button', 'fold-head'); btn.type = 'button';
+  const grade = sec.querySelector('.grade-letter'), dds = [...sec.querySelectorAll(':scope > .facts dd')].map(d => d.firstChild ? d.firstChild.textContent : d.textContent);
+  const peek = sec.dataset.peek || (grade ? [grade.textContent, sec.querySelector('.sec small') && (sec.querySelector('.sec small').textContent.split('·')[0] || '').trim()].filter(Boolean).join(' · ')
+    : dds.filter(Boolean).slice(0, 2).join(' · ')) || (sec.querySelector('p') ? sec.querySelector('p').textContent : '');
+  btn.append(el('b', null, h.textContent), el('small', null, peek));
+  btn.setAttribute('aria-expanded', 'false');
+  btn.onclick = () => { const open = !sec.classList.contains('open'); sec.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); };
+  sec.classList.add('fold'); h.replaceWith(btn);
+}
 function facts(rows) { const dl = kv(rows); dl.classList.add('facts'); return dl; }
 
 /* ---------- 2. the verdict ---------- */
@@ -449,6 +463,7 @@ C.renderResult = async (result, mount, opts = {}) => {
   const parts = result.kind === 'url' ? linkParts(d, result.verdict) : result.kind === 'qr' ? qrParts(result, opts) : result.kind === 'file' ? fileParts(result, opts, mount)
     : result.kind === 'hidden' ? hiddenParts(result, opts) : result.kind === 'ip' ? ipParts(result) : { main: [], rail: [] };
   let main = parts.main.filter(Boolean), rail = parts.rail.filter(Boolean);
+  rail.forEach(fold);
   if (!main.length) { main = rail; rail = []; }
   if (main.length) {
     const report = el('div', 'report' + (rail.length ? '' : ' solo'));

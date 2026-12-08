@@ -32,9 +32,9 @@ function stage(section, draw) {
     if (s.W >= 900) {   // beside the tool
       const gap = 48, left = rtl ? 24 : k.right - b.left + gap, right = rtl ? k.left - b.left - gap : s.W - 24;
       s.r = { x: left, y: 30, w: Math.max(200, right - left), h: s.H - 60 };
-    } else {            // below the tool
-      const top = k.bottom - b.top + 26;
-      s.r = { x: 16, y: top, w: s.W - 32, h: Math.max(160, s.H - top - 20) };
+    } else {            // phones and small tablets: a band above the title and the tool
+      const top = k.top - b.top;
+      s.r = { x: 16, y: 12, w: s.W - 32, h: Math.max(150, top - 22) };
     }
     s.r.cx = s.r.x + s.r.w / 2; s.r.cy = s.r.y + s.r.h / 2;
     s.reach = Math.hypot(s.r.w, s.r.h) / 2 + 60; s.built = '';
@@ -67,7 +67,7 @@ function grid(s) {
   const ox = s.px < 0 ? 0 : -(s.px - W / 2) * 0.012, oy = s.py < 0 ? 0 : -(s.py - H / 2) * 0.012;
   x.fillStyle = P.ink;
   for (let gx = ((ox % st) + st) % st; gx < W; gx += st) for (let gy = ((oy % st) + st) % st; gy < H; gy += st) {
-    const out = W >= 900 ? Math.max(0, (document.documentElement.dir === 'rtl' ? gx - (r.x + r.w) : r.x - gx)) : Math.max(0, r.y - gy);
+    const out = W >= 900 ? Math.max(0, (document.documentElement.dir === 'rtl' ? gx - (r.x + r.w) : r.x - gx)) : Math.max(0, gy - (r.y + r.h));
     const a = base * clamp(1 - out / 260) * rv(s, gx, gy) * s.fade;
     if (a < 0.01) continue;
     x.globalAlpha = a; x.fillRect(gx - 0.8, gy - 0.8, 1.7, 1.7);
@@ -141,7 +141,7 @@ function link(section) {
       if (last && label) { x.globalAlpha = rv(s, cx, cy); x.font = DOTO(Math.max(18, Math.min(26, r.w / 22))); const tw = x.measureText(label).width, tx = clamp(cx, r.x + tw / 2, r.x + r.w - tw / 2); x.textAlign = 'center'; x.fillStyle = col; x.fillText(label, tx, cy + R + 40); x.textAlign = 'start'; }
       else if (label && s.W >= 900) caption(x, label, cx, cy + R + 22, isCatch ? red : P.mute, (isCatch ? 1 : caught && i > at ? 0.4 : 0.85) * rv(s, cx, cy));
       // narrow screens: no room for every name, so only the check the link is at is named, under the route
-      else if (label && i === (caught ? at : Math.min(n - 1, Math.max(1, Math.ceil(p - 0.02))))) caption(x, label, r.cx, r.y + r.h * 0.78, isCatch ? red : P.ink, 0.75 * s.intro);
+      else if (label && i === (caught ? at : Math.min(n - 1, Math.max(1, Math.ceil(p - 0.02))))) caption(x, label, r.cx, r.y + r.h - 2, isCatch ? red : P.ink, 0.75 * s.intro);
     }
     // the comet: a sample link wandering through (red, faint), yours (bright), or yours bursting where it was caught
     if (caught && hit >= 0) {
