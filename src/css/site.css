@@ -61,6 +61,11 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{scroll-padding-top:88px;-webkit-text-size-adjust:100%}
+:root[data-theme=light] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  /* light mode: soft pools of lighter and darker paper, so the page is not one flat grey */
+  background:radial-gradient(60% 55% at 12% 8%,#f1eee8 0,rgba(241,238,232,0) 70%),radial-gradient(55% 60% at 92% 28%,#d6d1c6 0,rgba(214,209,198,0) 70%),
+    radial-gradient(50% 50% at 28% 78%,#dbd6cb 0,rgba(219,214,203,0) 70%),radial-gradient(60% 50% at 82% 96%,#eeebe4 0,rgba(238,235,228,0) 70%),
+    radial-gradient(40% 40% at 55% 45%,#e9e5dd 0,rgba(233,229,221,0) 70%),#e3dfd6}
 body{margin:0;background:var(--night);color:var(--ink);font:16px/1.6 var(--ff);overflow-x:clip;-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
 main{flex:1;width:100%}
 img{max-width:100%;display:block}

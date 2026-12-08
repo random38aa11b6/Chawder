@@ -134,7 +134,7 @@ function globe(origin) {
     if (C.theme() === 'light') {
       // light mode: the globe brings its own night with it, a darkness that spreads as it drops and comes closer
       // the fade is sized by the screen as well as the globe, so big screens get a longer, softer fall-off
-      const inner = L.R * 0.98, outer = inner + Math.max(L.R * (0.9 + 1.6 * L.grow), Math.hypot(W, H) * (0.32 + 0.3 * L.grow));
+      const inner = L.R * 0.98, outer = inner + Math.max(L.R * (0.86 + 1.25 * L.grow), Math.hypot(W, H) * (0.22 + 0.2 * L.grow));
       const sh = ctx.createRadialGradient(L.cx, L.cy, inner, L.cx, L.cy, outer);
       const curve = t => { const x = Math.pow(t, 1.4); return 1 - x * x * x * (x * (x * 6 - 15) + 10); };
       // many stops along one smooth curve, so the fade has no visible steps or bands
@@ -160,6 +160,13 @@ function globe(origin) {
     const halo = ctx.createRadialGradient(L.cx, L.cy, L.R * 0.6, L.cx, L.cy, L.R * 1.25);
     halo.addColorStop(0, C.rgba(C.palDark.mint, C.palDark.glow)); halo.addColorStop(1, C.rgba(C.palDark.mint, 0));
     ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(L.cx, L.cy, L.R * 1.25, 0, Math.PI * 2); ctx.fill();
+    if (C.theme() === 'light') {
+      // a faint moonlit rim, so the globe reads as its own body and not part of the shadow around it
+      const rim = ctx.createRadialGradient(L.cx, L.cy, L.R * 0.86, L.cx, L.cy, L.R * 1.06);
+      rim.addColorStop(0, 'rgba(242,239,232,0)'); rim.addColorStop(0.68, 'rgba(242,239,232,.07)'); rim.addColorStop(0.7, 'rgba(242,239,232,.1)'); rim.addColorStop(1, 'rgba(242,239,232,0)');
+      ctx.globalAlpha = L.alpha; ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(L.cx, L.cy, L.R * 1.06, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = L.alpha * 0.32; ctx.strokeStyle = '#f2efe8'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(L.cx, L.cy, L.R * 1.002, 0, Math.PI * 2); ctx.stroke();
+    }
     const dot = Math.max(1.6, L.R / 170);
     for (const p of pts) {
       const [x, y, z] = project(p, L);
