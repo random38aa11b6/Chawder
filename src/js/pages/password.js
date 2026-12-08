@@ -59,7 +59,7 @@ C.ready.then(() => {
       kindEls.forEach(([k, e]) => e.classList.toggle('on', KIND[k].test(v)));
       box.style.setProperty('--rev', Math.min(1, chars.length / 16));
     };
-    pw.addEventListener('input', () => { if (pre) pre(); });
+    pw.addEventListener('input', () => { if (pre) pre(); C.emit('pw:typing', [...pw.value].length); });
     update();
     return update;
   }
@@ -86,6 +86,8 @@ C.ready.then(() => {
     const md5 = algos[0], best = algos[algos.length - 1];
     const cloud = lab.attackers[lab.attackers.length - 1];
     const worst = 10 ** lab.guesses_log10 / (md5.guesses_per_second * cloud.scale);
+    const secs = lab.attackers.map(a => 10 ** lab.guesses_log10 / (md5.guesses_per_second * a.scale));
+    C.emit('pw:lab', { secs, labels: secs.map(v => v < 1 ? t('pw_sum_instant') : human(v)) });
     const level = worst < DAY ? 'bad' : worst < YEAR * 100 ? 'warn' : 'ok';
     const summary = el('section', 'lab-summary s-' + level);
     const sumText = el('div');

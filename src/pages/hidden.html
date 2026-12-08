@@ -1,43 +1,43 @@
-<!--meta {"title":"Hidden data in photos · Chawder","desc":"Find GPS locations, device details, secret messages and files hidden inside photos, hide your own, or clean a photo before sharing.","page":"hidden","titleKey":"tool_hidden","scripts":["js/heroes.js","js/pages/hidden.js"]} -->
-<div class="wrap">
-  <header class="tool-head has-hero"><svg class="glyph" aria-hidden="true"><use href="#i-image"/></svg>
-    <div><h1 data-i18n="tool_hidden" data-decrypt>Hidden data in photos</h1><p data-i18n="hidden_lede"></p></div>
-    <div class="tool-hero" data-hero="hidden" aria-hidden="true"><canvas></canvas></div></header>
-  <div class="ws">
+<!--meta {"title":"Hidden data in photos · Chawder","desc":"Find GPS locations, device details, secret messages and files hidden inside photos, hide your own, or clean a photo before sharing.","page":"hidden","titleKey":"tool_hidden","scripts":["js/pages/hidden.js","js/scenes.js"]} -->
+<section class="tool-stage" data-scene="hidden">
+  <canvas class="scene-canvas" aria-hidden="true"></canvas>
+  <div class="wrap tool-top"><div class="tool-col">
+    <header class="tool-head"><svg class="glyph" aria-hidden="true"><use href="#i-image"/></svg>
+    <div><h1 data-i18n="tool_hidden" data-decrypt>Hidden data in photos</h1><p data-i18n="hidden_lede"></p></div></header>
     <div class="card">
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" aria-selected="true" data-tab="inspect" data-i18n="hidden_tab_inspect">Inspect</button>
-        <button type="button" role="tab" aria-selected="false" data-tab="hide" data-i18n="hidden_tab_hide">Hide a message</button>
-        <button type="button" role="tab" aria-selected="false" data-tab="clean" data-i18n="hidden_tab_clean">Clean</button>
-      </div>
-      <label class="dropzone" id="zone">
-        <svg class="glyph" aria-hidden="true"><use href="#i-upload"/></svg>
-        <b data-i18n="hidden_drop">Choose or drop a photo</b>
-        <span class="hint" data-i18n="hidden_drop_hint"></span>
-        <input type="file" id="pick" accept="image/jpeg,image/png,image/webp,image/tiff,image/bmp" hidden>
-      </label>
-      <div data-panel="inspect">
-        <label class="field" style="margin-top:14px"><span data-i18n="hidden_pw_opt">Password (only if the message is locked)</span>
-          <input class="input" id="inspect-pw" type="password" autocomplete="off" dir="ltr"></label>
-        <p class="hint" data-i18n="hidden_samples"></p>
-        <div class="samples">
-          <button type="button" data-sample="gps-landscape.jpg" data-i18n-title="hidden_sample_gps"><img src="/assets/samples/gps-landscape.jpg" alt="" loading="lazy"></button>
-          <button type="button" data-sample="secret-message.png" data-i18n-title="hidden_sample_secret"><img src="/assets/samples/secret-message.png" alt="" loading="lazy"></button>
-          <button type="button" data-sample="appended-zip.jpg" data-i18n-title="hidden_sample_appended"><img src="/assets/samples/appended-zip.jpg" alt="" loading="lazy"></button>
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="true" data-tab="inspect" data-i18n="hidden_tab_inspect">Inspect</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="hide" data-i18n="hidden_tab_hide">Hide a message</button>
+          <button type="button" role="tab" aria-selected="false" data-tab="clean" data-i18n="hidden_tab_clean">Clean</button>
         </div>
+        <label class="dropzone" id="zone">
+          <svg class="glyph" aria-hidden="true"><use href="#i-upload"/></svg>
+          <b data-i18n="hidden_drop">Choose or drop a photo</b>
+          <span class="hint" data-i18n="hidden_drop_hint"></span>
+          <input type="file" id="pick" accept="image/jpeg,image/png,image/webp,image/tiff,image/bmp" hidden>
+        </label>
+        <div data-panel="inspect">
+          <label class="field" style="margin-top:14px"><span data-i18n="hidden_pw_opt">Password (only if the message is locked)</span>
+            <input class="input" id="inspect-pw" type="password" autocomplete="off" dir="ltr"></label>
+          <p class="hint" data-i18n="hidden_samples" hidden></p>
+          <div class="samples" hidden>
+            <button type="button" data-sample="gps-landscape.jpg" data-i18n-title="hidden_sample_gps"><img src="/assets/samples/gps-landscape.jpg" alt="" loading="lazy"></button>
+            <button type="button" data-sample="secret-message.png" data-i18n-title="hidden_sample_secret"><img src="/assets/samples/secret-message.png" alt="" loading="lazy"></button>
+            <button type="button" data-sample="appended-zip.jpg" data-i18n-title="hidden_sample_appended"><img src="/assets/samples/appended-zip.jpg" alt="" loading="lazy"></button>
+          </div>
+        </div>
+        <form data-panel="hide" id="hide-form" hidden style="margin-top:14px">
+          <label class="field"><span data-i18n="hidden_message_label">Secret message</span><textarea class="input" id="message" maxlength="2000" required></textarea></label>
+          <label class="field"><span data-i18n="hidden_pw_lock">Password (optional, encrypts the message)</span><input class="input" id="hide-pw" type="password" autocomplete="new-password" dir="ltr"></label>
+          <button class="btn btn-primary" type="submit" style="width:100%" data-i18n="hidden_hide_go">Hide and download</button>
+          <p class="hint" style="margin-top:10px" data-i18n="hidden_hide_hint"></p>
+        </form>
+        <div data-panel="clean" hidden style="margin-top:14px">
+          <button class="btn btn-primary" type="button" id="clean-go" style="width:100%" data-i18n="hidden_clean_go">Download a clean copy</button>
+          <p class="hint" style="margin-top:10px" data-i18n="hidden_clean_hint"></p>
+        </div>
+        <div class="preview" id="preview" hidden></div>
       </div>
-      <form data-panel="hide" id="hide-form" hidden style="margin-top:14px">
-        <label class="field"><span data-i18n="hidden_message_label">Secret message</span><textarea class="input" id="message" maxlength="2000" required></textarea></label>
-        <label class="field"><span data-i18n="hidden_pw_lock">Password (optional, encrypts the message)</span><input class="input" id="hide-pw" type="password" autocomplete="new-password" dir="ltr"></label>
-        <button class="btn btn-primary" type="submit" style="width:100%" data-i18n="hidden_hide_go">Hide and download</button>
-        <p class="hint" style="margin-top:10px" data-i18n="hidden_hide_hint"></p>
-      </form>
-      <div data-panel="clean" hidden style="margin-top:14px">
-        <button class="btn btn-primary" type="button" id="clean-go" style="width:100%" data-i18n="hidden_clean_go">Download a clean copy</button>
-        <p class="hint" style="margin-top:10px" data-i18n="hidden_clean_hint"></p>
-      </div>
-      <div class="preview" id="preview" hidden></div>
-    </div>
-    <div id="out"><div class="empty"><p data-i18n="hidden_empty"></p></div></div>
-  </div>
-</div>
+  </div></div>
+</section>
+<div class="wrap tool-results"><div id="out"></div></div>

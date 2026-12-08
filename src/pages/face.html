@@ -1,20 +1,19 @@
-<!--meta {"title":"Face check · Chawder","desc":"Point the camera at a face and see whether it is in the registered roster.","page":"face","titleKey":"tool_face","scripts":["vendor/face-api.js","js/face-models.js","js/pages/face.js"]} -->
-<div class="wrap">
-  <header class="tool-head"><svg class="glyph" aria-hidden="true"><use href="#i-face"/></svg>
+<!--meta {"title":"Face check · Chawder","desc":"Point the camera at a face and see whether it is in the registered roster.","page":"face","titleKey":"tool_face","scripts":["vendor/face-api.js","js/face-models.js","js/pages/face.js","js/scenes.js"]} -->
+<section class="tool-stage" data-scene="face">
+  <canvas class="scene-canvas" aria-hidden="true"></canvas>
+  <div class="wrap tool-top"><div class="tool-col">
+    <header class="tool-head"><svg class="glyph" aria-hidden="true"><use href="#i-face"/></svg>
     <div><h1 data-i18n="tool_face" data-decrypt>Face check</h1><p data-i18n="face_lede"></p></div></header>
-  <div class="ws">
     <div class="card">
-      <h2 data-i18n="face_how_title">How it works</h2>
-      <p class="hint" data-i18n="face_how"></p>
-      <p class="hint" style="margin-top:12px" data-i18n="face_privacy"></p>
-      <div class="row" style="margin-top:18px"><button class="btn btn-ghost btn-sm" type="button" id="stop" hidden data-i18n="face_stop">Stop camera</button></div>
-    </div>
-    <div>
-      <div class="stage" id="stage">
+        <h2 data-i18n="face_how_title">How it works</h2>
+        <p class="hint" data-i18n="face_how"></p>
+        <p class="hint" style="margin-top:12px" data-i18n="face_privacy"></p>
+        <div class="row" style="margin-top:18px"><button class="btn btn-ghost btn-sm" type="button" id="stop" hidden data-i18n="face_stop">Stop camera</button></div>
+            <div class="cam-open" id="idle"><button class="btn btn-primary" type="button" id="start" data-i18n="face_start">Open camera</button><p class="hint" id="cam-msg"></p></div>
+      </div>
+  </div></div>
+    <div class="stage scene-slot" id="stage">
         <video id="video" playsinline muted></video><canvas id="hud"></canvas>
-        <div class="stage-idle" id="idle"><button class="btn btn-primary" type="button" id="start" data-i18n="face_start">Open camera</button><p class="hint" id="cam-msg"></p></div>
         <span class="status" id="status" hidden></span>
       </div>
-    </div>
-  </div>
-</div>
+</section>

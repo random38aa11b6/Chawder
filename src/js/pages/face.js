@@ -86,6 +86,7 @@ C.ready.then(() => {
     running = false; tracks = [];
     if (stream) stream.getTracks().forEach(tr => tr.stop());
     stream = null; $('#idle').hidden = false; $('#stop').hidden = true; status.hidden = true;
+    $('#stage').classList.remove('live'); C.emit('face:live', false);
     ctx.clearRect(0, 0, hud.width, hud.height); C.mood('idle');
   };
   async function start() {
@@ -95,6 +96,7 @@ C.ready.then(() => {
       stream = await C.openCamera({ facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } });
       video.srcObject = stream; await video.play();
       $('#idle').hidden = true; $('#stop').hidden = false; status.hidden = false;
+      $('#stage').classList.add('live'); C.emit('face:live', true);
       running = true; C.mood('scan');
       requestAnimationFrame(drawHud); loop();
     } catch (err) { $('#cam-msg').textContent = t(err.key || 'cam_failed'); }

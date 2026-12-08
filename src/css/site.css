@@ -270,13 +270,32 @@ dialog p{color:var(--ink2)}
 .tool-head .glyph{width:44px;height:44px;color:var(--mint);flex:none;margin-top:4px}
 .tool-head h1{font-size:clamp(32px,4vw,50px)}
 .tool-head p{color:var(--mute);font-size:17px;margin-top:8px;max-width:62ch}
-.tool-head.has-hero{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,440px);align-items:center;padding-bottom:26px}
-.tool-hero{position:relative;height:210px;border-radius:var(--r);background:var(--deep);border:1px solid var(--line);overflow:hidden}
-:root[data-theme=light] .tool-hero{background:linear-gradient(160deg,#dfdace,#d5cfc3);border-color:rgba(18,21,30,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
-.tool-hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
-.tool-hero canvas.grabbing{cursor:grabbing}
-@media (max-width:980px){.tool-head.has-hero{grid-template-columns:auto minmax(0,1fr)}.tool-hero{grid-column:1/-1;height:190px}}
-@media (max-width:600px){.tool-head.has-hero{padding-top:36px}.tool-hero{height:170px}}
+/* tool pages: the tool on top at the start, a living dot scene filling the rest of the width (scenes.js) */
+.tool-stage{position:relative;display:flex;align-items:center;min-height:clamp(560px,calc(100svh - 64px),860px);overflow:hidden}
+.scene-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;will-change:transform,opacity;
+  -webkit-mask:linear-gradient(to bottom,transparent 0,#000 7%,#000 84%,transparent 100%);mask:linear-gradient(to bottom,transparent 0,#000 7%,#000 84%,transparent 100%)}
+.tool-top{position:relative;z-index:2;width:100%;padding-top:34px;padding-bottom:48px}
+.tool-col{max-width:440px}
+.tool-col .tool-head{padding:0 0 24px;gap:14px}
+.tool-col .tool-head .glyph{width:38px;height:38px}
+.tool-col .tool-head h1{font-size:clamp(32px,3.6vw,46px)}
+.tool-col .tool-head p{font-size:16px}
+.tool-col>.card{background:var(--glass);backdrop-filter:blur(14px) saturate(1.2);box-shadow:0 24px 60px -34px var(--shadow-lg)}
+.tool-results{padding-bottom:90px}
+.tool-results #out{max-width:980px;margin:0 auto;scroll-margin-top:84px}
+.tool-results #out:empty{display:none}
+.cam-open{display:grid;gap:10px;margin-top:6px}.cam-open .hint:empty{display:none}
+.tool-stage>.scene-slot{position:absolute;z-index:2;top:50%;transform:translateY(-50%) scale(.96);width:min(620px,calc(100% - 440px - 3*max(3vw,18px)));
+  inset-inline-end:max(max(3vw,18px),calc((100% - 1240px)/2 + max(3vw,18px)));opacity:0;pointer-events:none;transition:opacity .5s var(--ease),transform .5s var(--ease);box-shadow:0 30px 80px -40px var(--shadow-lg)}
+.tool-stage>.scene-slot.live{opacity:1;pointer-events:auto;transform:translateY(-50%)}
+@media (max-width:899px){
+  .tool-stage{display:block;min-height:0;padding-bottom:min(86vw,400px)}
+  .tool-top{padding-top:28px;padding-bottom:0}
+  .tool-col{max-width:none}
+  .tool-stage>.scene-slot{position:relative;top:auto;transform:none;width:auto;margin:-min(86vw,400px) max(3vw,18px) 0;inset:auto;display:none}
+  .tool-stage>.scene-slot.live{display:block;transform:none}
+  .tool-stage:has(.scene-slot.live){padding-bottom:24px}
+}
 .ws{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:24px;align-items:start}
 .ws.wide{grid-template-columns:1fr}
 @media (max-width:940px){.ws{grid-template-columns:1fr}}
