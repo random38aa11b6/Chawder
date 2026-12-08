@@ -106,7 +106,7 @@ function globe(origin) {
     const R = narrow ? lerp(W * 0.36, W * 0.95, grow) : lerp(m * 0.27, m * 0.62, grow);
     const cx = narrow ? W * 0.5 : lerp(rtl ? W * 0.3 : W * 0.7, rtl ? W * 0.36 : W * 0.64, grow);
     const rest = narrow ? lerp(H * 0.72, H * 0.98, grow) : H * 0.5;
-    return { R, cx, cy: lerp(-R * 1.3, rest, drop), tilt: lerp(0.12, 0.5, grow), alpha: clamp(p / 0.06) };
+    return { R, cx, cy: lerp(-R * 1.3, rest, drop), tilt: lerp(0.12, 0.5, grow), alpha: clamp(p / 0.06), grow };
   };
   const project = (v, L) => {
     const x = v[0] * Math.cos(spin) - v[2] * Math.sin(spin), z0 = v[0] * Math.sin(spin) + v[2] * Math.cos(spin);
@@ -127,6 +127,13 @@ function globe(origin) {
     spin += (scrollSpin - lastScrollSpin) + (C.reduce ? 0 : 0.0016); lastScrollSpin = scrollSpin;
     const L = layout(prog);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (C.theme() === 'light') {
+      // light mode: the globe brings its own night with it, a darkness that spreads as it drops and comes closer
+      const outer = L.R * (1.45 + 1.3 * L.grow), sh = ctx.createRadialGradient(L.cx, L.cy, L.R * 0.98, L.cx, L.cy, outer);
+      // solid for most of the way, then a short fade, so words cross the grey edge quickly
+      sh.addColorStop(0, 'rgba(12,15,24,1)'); sh.addColorStop(0.5, 'rgba(12,15,24,1)'); sh.addColorStop(0.72, 'rgba(12,15,24,.6)'); sh.addColorStop(0.88, 'rgba(12,15,24,.18)'); sh.addColorStop(1, 'rgba(12,15,24,0)');
+      ctx.globalAlpha = L.alpha; ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+    }
     ctx.globalAlpha = L.alpha * 0.9;
     const halo = ctx.createRadialGradient(L.cx, L.cy, L.R * 0.6, L.cx, L.cy, L.R * 1.25);
     halo.addColorStop(0, C.rgba(C.palDark.mint, C.palDark.glow)); halo.addColorStop(1, C.rgba(C.palDark.mint, 0));

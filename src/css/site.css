@@ -45,9 +45,11 @@
   --drop-bg:rgba(8,10,16,.82);--hover-row:rgba(253,247,243,.02);--shadow:rgba(0,0,0,.35);--shadow-lg:rgba(0,0,0,.75);
   color:var(--ink)}
 :root[data-theme=light] .globe-stage{color:var(--ink)}
-/* light mode: the globe is a dark rounded screen set into the paper, like the terminal above it */
-:root[data-theme=light] .globe-sticky{top:12px;height:calc(100svh - 24px);margin:0 clamp(10px,2vw,24px);border-radius:28px;background:#0c0f18;box-shadow:0 30px 70px -36px rgba(45,38,28,.45)}
-@media (prefers-reduced-motion:reduce){:root[data-theme=light] .globe-sticky{height:auto;min-height:calc(100vh - 24px)}}
+/* light mode: the globe casts its own night onto the paper (drawn in home.js). The words blend by difference,
+   so each letter is white where the darkness reaches it and turns to ink out on the paper. The sticky box needs
+   the paper behind it, because it is the group the blending happens in. */
+:root[data-theme=light] .globe-sticky{background:#e6e2d9}
+:root[data-theme=light] .globe-stage :is(h2,.globe-lede,.counter-label,.source span,.globe-feed h3,.globe-feed li span,.globe-hint){color:#fff;mix-blend-mode:difference}
 :root[data-theme=light] :is(.tool-hero,.verdict,.clock){border-color:#12151e;box-shadow:0 18px 40px -22px rgba(45,38,28,.3)}
 :root[data-theme=light] :is(.verdict,.clock){background-color:#121725}
 .logo-light{display:none}
