@@ -11,7 +11,7 @@ from .storage.repositories import CacheRepository
 
 class LiveThreatMap:
     TTL = 600
-    MAX_HOSTS = 100
+    MAX_HOSTS = 300
 
     def __init__(self, feed, dns, geo, cache: CacheRepository, tally=None) -> None:
         self.feed = feed      # OpenPhish: the newest phishing links, drawn as arcs
@@ -50,7 +50,7 @@ class LiveThreatMap:
                 hosts.append(host)
             if len(hosts) >= self.MAX_HOSTS:
                 break
-        with ThreadPoolExecutor(max_workers=16) as pool:
+        with ThreadPoolExecutor(max_workers=24) as pool:
             resolved = [r for r in pool.map(self._resolve, hosts) if r]
         try:
             if hasattr(self.geo, "lookup_many"):

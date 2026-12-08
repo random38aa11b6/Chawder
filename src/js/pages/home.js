@@ -91,7 +91,7 @@ function globe(origin) {
   const easeOut = f => 1 - Math.pow(1 - f, 3);
   const settle = f => { const k = 1.70158 * 1.2; return 1 + (k + 1) * Math.pow(f - 1, 3) + k * Math.pow(f - 1, 2); }; // overshoots a little, then lands
   const home = toVec(origin.lat, origin.lon);
-  let arcs = [], W = 0, H = 0, dpr = 1, visible = false, target = 0, prog = 0, dropped = false;
+  let arcs = [], total = 0, W = 0, H = 0, dpr = 1, visible = false, target = 0, prog = 0, dropped = false;
   let spin = -origin.lon * Math.PI / 180, drag = null, vel = 0, hover = null, lastBlip = 0, ends = [], lastNow = 0;
   // light mode: words that turn white inside the globe's shadow and ink outside it
   const words = [...stage.querySelectorAll('h2, .globe-lede, .counter-label, .source span, .globe-feed h3, .globe-hint')];
@@ -161,11 +161,11 @@ function globe(origin) {
     halo.addColorStop(0, C.rgba(C.palDark.mint, C.palDark.glow)); halo.addColorStop(1, C.rgba(C.palDark.mint, 0));
     ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(L.cx, L.cy, L.R * 1.25, 0, Math.PI * 2); ctx.fill();
     if (C.theme() === 'light') {
-      // a faint moonlit rim, so the globe reads as its own body and not part of the shadow around it
-      const rim = ctx.createRadialGradient(L.cx, L.cy, L.R * 0.86, L.cx, L.cy, L.R * 1.06);
-      rim.addColorStop(0, 'rgba(242,239,232,0)'); rim.addColorStop(0.68, 'rgba(242,239,232,.07)'); rim.addColorStop(0.7, 'rgba(242,239,232,.1)'); rim.addColorStop(1, 'rgba(242,239,232,0)');
-      ctx.globalAlpha = L.alpha; ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(L.cx, L.cy, L.R * 1.06, 0, Math.PI * 2); ctx.fill();
-      ctx.globalAlpha = L.alpha * 0.32; ctx.strokeStyle = '#f2efe8'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(L.cx, L.cy, L.R * 1.002, 0, Math.PI * 2); ctx.stroke();
+      // a soft light glow hugging the edge, brightest just inside it, so the globe stands apart from its shadow
+      const rim = ctx.createRadialGradient(L.cx, L.cy, L.R * 0.78, L.cx, L.cy, L.R * 1.12);
+      rim.addColorStop(0, 'rgba(242,239,232,0)'); rim.addColorStop(0.5, 'rgba(242,239,232,.035)'); rim.addColorStop(0.62, 'rgba(242,239,232,.085)');
+      rim.addColorStop(0.7, 'rgba(242,239,232,.06)'); rim.addColorStop(0.82, 'rgba(242,239,232,.02)'); rim.addColorStop(1, 'rgba(242,239,232,0)');
+      ctx.globalAlpha = L.alpha; ctx.fillStyle = rim; ctx.beginPath(); ctx.arc(L.cx, L.cy, L.R * 1.12, 0, Math.PI * 2); ctx.fill();
     }
     const dot = Math.max(1.6, L.R / 170);
     for (const p of pts) {
@@ -176,16 +176,28 @@ function globe(origin) {
     const h = project(home, L);
     if (h[2] > 0) { ctx.globalAlpha = L.alpha; ctx.fillStyle = C.palDark.mint; ctx.fillRect(h[0] - 3.5, h[1] - 3.5, 7, 7); }
     ends = [];
-    // with a hundred lines each trail is fainter, so the globe looks busy without turning into a red blur
-    const trail = arcs.length > 30 ? 0.12 : 0.22, endSz = arcs.length > 30 ? 4 : 5;
+    // Each server gets a few red dots travelling out to it. Their number follows the live count: about one moving
+    // dot for every 300 known phishing sites, so a bigger number really does look busier.
+    const pulses = Math.max(1, Math.min(4, Math.round(total * 0.0033 / Math.max(1, arcs.length))));
+    const many = arcs.length > 30, endSz = many ? 4 : 5;
     arcs.forEach((a, i) => {
-      const phase = ((now / 2600) + i * 0.137) % 1, steps = 30;
-      for (let s = 0; s < steps; s++) {
-        const f = s / steps, v = slerp(home, a.v, f), lift = 1 + Math.sin(f * Math.PI) * 0.22;
-        const p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
-        if (p[2] < -0.05) continue;
-        const head = Math.abs(f - phase) < 0.08, sz = head ? dot * 2 : dot;
-        ctx.globalAlpha = L.alpha * (head ? 0.95 : trail); ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
+      if (!many) {
+        for (let s = 0; s < 30; s++) {   // with only a few servers, keep the faint full path
+          const f = s / 30, v = slerp(home, a.v, f), lift = 1 + Math.sin(f * Math.PI) * 0.22, p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
+          if (p[2] < -0.05) continue;
+          ctx.globalAlpha = L.alpha * 0.22; ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - dot / 2, p[1] - dot / 2, dot, dot);
+        }
+      }
+      for (let k = 0; k < pulses; k++) {
+        const phase = ((now / (2400 + (i % 7) * 260)) + i * 0.6180339 + k / pulses) % 1;
+        for (let s = 0; s < 6; s++) {   // a short comet: bright head, fading tail
+          const f = phase - s * 0.028; if (f < 0) break;
+          const v = slerp(home, a.v, f), lift = 1 + Math.sin(f * Math.PI) * 0.22, p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
+          if (p[2] < -0.05) continue;
+          const sz = s === 0 ? dot * 1.9 : dot * 1.2;
+          ctx.globalAlpha = L.alpha * (s === 0 ? 0.95 : 0.5 * (1 - s / 6)); ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
+        }
+        if (k === 0 && phase > 0.97 && prog > 0.3 && now - lastBlip > 1400) { lastBlip = now; C.sound && C.sound.play('blip'); }
       }
       const e = project(a.v, L);
       if (e[2] > 0) {
@@ -194,7 +206,6 @@ function globe(origin) {
         if (hot) { ctx.strokeStyle = C.palDark.coral; ctx.globalAlpha = 0.6; ctx.strokeRect(e[0] - 9, e[1] - 9, 18, 18); }
         ends.push([e[0], e[1], a]);
       }
-      if (phase > 0.97 && prog > 0.3 && now - lastBlip > 1400) { lastBlip = now; C.sound && C.sound.play('blip'); }
     });
     if (hover) { const e = ends.find(x => x[2] === hover); if (e) { tip.style.left = e[0] + 'px'; tip.style.top = e[1] + 'px'; } else { hover = null; tip.hidden = true; } }
     ctx.globalAlpha = 1;
@@ -218,8 +229,8 @@ function globe(origin) {
   c.addEventListener('pointerleave', () => { hover = null; tip.hidden = true; });
 
   API.get('/api/threats/live').then(data => {
-    arcs = (data.arcs || []).map(a => ({ host: a.host, country: a.country, v: toVec(a.lat, a.lon) }));
-    const el = $('#count'), total = data.count_today || 0;
+    arcs = (data.arcs || []).slice(0, phone ? 150 : 300).map(a => ({ host: a.host, country: a.country, v: toVec(a.lat, a.lon) }));
+    const el = $('#count'); total = data.count_today || 0;
     const label = () => { c.setAttribute('aria-label', t('globe_aria', { n: arcs.length })); };
     label();
     // the counter runs up the first time it is revealed
