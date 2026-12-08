@@ -92,7 +92,10 @@ function globe(origin) {
   const settle = f => { const k = 1.70158 * 1.2; return 1 + (k + 1) * Math.pow(f - 1, 3) + k * Math.pow(f - 1, 2); }; // overshoots a little, then lands
   const home = toVec(origin.lat, origin.lon);
   // stars for the night the globe brings with it (light mode): spread evenly over a disc around the globe
-  const stars = Array.from({ length: matchMedia('(pointer: coarse)').matches ? 150 : 280 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.sqrt(Math.random()), s: Math.random(), tw: Math.random() * 6.28 }));
+  const stars = Array.from({ length: matchMedia('(pointer: coarse)').matches ? 260 : 520 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.sqrt(Math.random()), s: Math.random(), tw: Math.random() * 6.28 }));
+  // a few soft nebula clouds and the odd shooting star
+  const nebulae = [[0.6, 0.55, '86,110,190'], [2.4, 0.75, '112,216,167'], [4.1, 0.5, '150,96,170'], [5.3, 0.85, '86,110,190']].map(([a, r, rgb]) => ({ a, r, rgb }));
+  let shoot = null, nextShoot = 0;
   let arcs = [], total = 0, W = 0, H = 0, dpr = 1, visible = false, target = 0, prog = 0, dropped = false;
   let spin = -origin.lon * Math.PI / 180, drag = null, vel = 0, hover = null, lastBlip = 0, ends = [], lastNow = 0;
   // light mode: words that turn white inside the globe's shadow and ink outside it
@@ -145,18 +148,36 @@ function globe(origin) {
       // once the globe has come all the way in, the night covers the whole screen
       const full = clamp((L.grow - 0.72) / 0.28), k = full * full * (3 - 2 * full);
       if (k > 0) { ctx.globalAlpha = k; ctx.fillStyle = '#0c0f18'; ctx.fillRect(0, 0, W, H); }
-      // stars: only where the night has reached, drifting outward as the globe comes closer, so the space seems to open up
+      // the night is space: nebulae, stars and shooting stars, only where the night has reached, drifting outward as
+      // the globe comes closer so the space seems to open up
       const reach = Math.hypot(W, H) * 0.8 * (0.85 + 0.35 * L.grow);
-      ctx.fillStyle = '#f2efe8';
+      const nightAt = dist => { const t = (dist - inner) / (outer - inner); return k + (1 - k) * (t > 1 ? 0 : curve(Math.max(0, t))); };
+      for (const nb of nebulae) {
+        const dist = inner * 1.15 + nb.r * reach * 0.45, x = L.cx + Math.cos(nb.a + spin * 0.05) * dist, y = L.cy + Math.sin(nb.a + spin * 0.05) * dist, rad = L.R * (0.9 + 0.6 * L.grow);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, rad); g.addColorStop(0, `rgba(${nb.rgb},.16)`); g.addColorStop(1, `rgba(${nb.rgb},0)`);
+        ctx.globalAlpha = L.alpha * nightAt(dist); ctx.fillStyle = g; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+      }
+      ctx.fillStyle = '#f6f3ec';
       for (const st of stars) {
-        const dist = inner * 1.06 + st.r * reach, x = L.cx + Math.cos(st.a) * dist, y = L.cy + Math.sin(st.a) * dist;
+        const dist = inner * 1.05 + st.r * reach, x = L.cx + Math.cos(st.a) * dist, y = L.cy + Math.sin(st.a) * dist;
         if (x < -2 || y < -2 || x > W + 2 || y > H + 2) continue;
-        const t = (dist - inner) / (outer - inner), night = k + (1 - k) * (t > 1 ? 0 : curve(Math.max(0, t)));
-        if (night < 0.25) continue;
-        const a = L.alpha * night * night * (0.35 + 0.65 * st.s) * (0.7 + 0.3 * Math.sin(now / 900 + st.tw));
-        const sz = st.s > 0.94 ? 2 : 0.9 + st.s * 0.8;
+        const night = nightAt(dist); if (night < 0.2) continue;
+        const a = L.alpha * night * (0.55 + 0.45 * st.s) * (0.72 + 0.28 * Math.sin(now / 900 + st.tw));
+        const sz = st.s > 0.92 ? 2.4 : 1.1 + st.s * 1.1;
         ctx.globalAlpha = a; ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
-        if (st.s > 0.97) { ctx.globalAlpha = a * 0.35; ctx.fillRect(x - 3, y - 0.5, 6, 1); ctx.fillRect(x - 0.5, y - 3, 1, 6); }
+        if (st.s > 0.96) { ctx.globalAlpha = a * 0.45; ctx.fillRect(x - 4, y - 0.5, 8, 1); ctx.fillRect(x - 0.5, y - 4, 1, 8); }
+      }
+      if (!shoot && now > nextShoot && L.alpha > 0.9) {
+        const ang = Math.random() * Math.PI * 2, dist = inner * 1.3 + Math.random() * reach * 0.5;
+        shoot = { x: L.cx + Math.cos(ang) * dist, y: L.cy + Math.sin(ang) * dist, dx: -Math.sign(Math.cos(ang) || 1) * 0.9, dy: 0.45, t0: now };
+      }
+      if (shoot) {
+        const p = (now - shoot.t0) / 900;
+        if (p >= 1) { shoot = null; nextShoot = now + 4000 + Math.random() * 6000; }
+        else {
+          const hx = shoot.x + shoot.dx * p * 260, hy = shoot.y + shoot.dy * p * 260, night = nightAt(Math.hypot(hx - L.cx, hy - L.cy));
+          for (let j = 0; j < 14; j++) { ctx.globalAlpha = L.alpha * night * Math.sin(p * Math.PI) * (1 - j / 14) * 0.9; ctx.fillRect(hx - shoot.dx * j * 5 - 1, hy - shoot.dy * j * 5 - 1, 2, 2); }
+        }
       }
       // words switch from ink to white where the shadow is about half dark, and get a faint dark outline only near that edge
       const cr = c.getBoundingClientRect(), gx = cr.left + L.cx, gy = cr.top + L.cy, want = k >= 0.5 ? -1 : (0.5 - k) / (1 - k);
@@ -191,27 +212,23 @@ function globe(origin) {
     const h = project(home, L);
     if (h[2] > 0) { ctx.globalAlpha = L.alpha; ctx.fillStyle = C.palDark.mint; ctx.fillRect(h[0] - 3.5, h[1] - 3.5, 7, 7); }
     ends = [];
-    // Each server gets a few red dots travelling out to it. Their number follows the live count: about one moving
-    // dot for every 300 known phishing sites, so a bigger number really does look busier.
-    const pulses = Math.max(1, Math.min(4, Math.round(total * 0.0033 / Math.max(1, arcs.length))));
-    const many = arcs.length > 30, endSz = many ? 4 : 5;
+    // each stream: a faint path, and a run of dots flowing along it (more dots on busier streams)
+    const endSz = 5;
     arcs.forEach((a, i) => {
-      if (!many) {
-        for (let s = 0; s < 30; s++) {   // with only a few servers, keep the faint full path
-          const f = s / 30, v = slerp(home, a.v, f), lift = 1 + Math.sin(f * Math.PI) * 0.22, p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
-          if (p[2] < -0.05) continue;
-          ctx.globalAlpha = L.alpha * 0.22; ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - dot / 2, p[1] - dot / 2, dot, dot);
-        }
+      for (let s = 0; s < 48; s++) {
+        const f = s / 48, v = slerp(home, a.v, f), lift = 1 + Math.sin(f * Math.PI) * 0.22, p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
+        if (p[2] < -0.05) continue;
+        ctx.globalAlpha = L.alpha * (0.12 + 0.22 * a.weight); ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - dot / 2, p[1] - dot / 2, dot, dot);
       }
-      for (let k = 0; k < pulses; k++) {
-        const phase = ((now / (2400 + (i % 7) * 260)) + i * 0.6180339 + k / pulses) % 1;
-        const born = Math.min(1, phase / 0.22), fadeIn = born * born * (3 - 2 * born);   // fades in as it leaves your area, so the start is not a red knot
-        for (let s = 0; s < 4; s++) {   // a short comet: bright head, fading tail
-          const f = phase - s * 0.03; if (f < 0) break;
+      for (let k = 0; k < a.dots; k++) {
+        const phase = ((now / a.speed) + i * 0.6180339 + k / a.dots) % 1;
+        const born = Math.min(1, phase / 0.12), fadeIn = born * born * (3 - 2 * born);
+        for (let s = 0; s < 3; s++) {   // a short comet: bright head, fading tail
+          const f = phase - s * 0.025; if (f < 0) break;
           const v = slerp(home, a.v, f), lift = 1 + Math.sin(f * Math.PI) * 0.22, p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
           if (p[2] < -0.05) continue;
-          const sz = s === 0 ? dot * 1.8 : dot * 1.15;
-          ctx.globalAlpha = L.alpha * fadeIn * (s === 0 ? 0.9 : 0.42 * (1 - s / 4)); ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
+          const sz = s === 0 ? dot * 1.8 : dot * 1.2;
+          ctx.globalAlpha = L.alpha * fadeIn * (s === 0 ? 0.95 : 0.45 * (1 - s / 3)); ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
         }
         if (k === 0 && phase > 0.97 && prog > 0.3 && now - lastBlip > 1400) { lastBlip = now; C.sound && C.sound.play('blip'); }
       }
@@ -237,7 +254,7 @@ function globe(origin) {
     for (const [ex, ey, a] of ends) { const d = Math.hypot(ex - x, ey - y); if (d < bd) { bd = d; best = a; } }
     if (best !== hover) {
       hover = best; tip.hidden = !best;
-      if (best) { tip.textContent = best.host.replace(/\./g, '[.]'); const sm = document.createElement('small'); sm.textContent = best.country || '?'; tip.appendChild(sm); C.sound && C.sound.play('hover'); }
+      if (best) { tip.textContent = (best.host || '').replace(/\./g, '[.]'); const sm = document.createElement('small'); sm.textContent = best.country || '?'; tip.appendChild(sm); C.sound && C.sound.play('hover'); }
     }
   });
   const end = () => { drag = null; c.classList.remove('dragging'); };
@@ -245,20 +262,29 @@ function globe(origin) {
   c.addEventListener('pointerleave', () => { hover = null; tip.hidden = true; });
 
   API.get('/api/threats/live').then(data => {
-    arcs = (data.arcs || []).slice(0, phone ? 150 : 300).map(a => ({ host: a.host, country: a.country, v: toVec(a.lat, a.lon) }));
-    // Real servers bunch up in a few hosting hubs. To show them all, each one gets its own spot on an even spread
-    // of points over the globe, the free spot nearest to where it really is, so no side is empty and none is crowded.
-    {
-      const n = arcs.length, spots = [], turn = Math.random() * Math.PI * 2, used = new Array(n).fill(false);
-      for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 2, r = Math.sqrt(1 - y * y), th = Math.PI * (3 - Math.sqrt(5)) * i + turn; spots.push([Math.cos(th) * r, y, Math.sin(th) * r]); }
-      for (const a of arcs) {
-        let best = -1, bd = -2;
-        for (let i = 0; i < n; i++) if (!used[i]) { const d = a.v[0] * spots[i][0] + a.v[1] * spots[i][1] + a.v[2] * spots[i][2]; if (d > bd) { bd = d; best = i; } }
-        if (best >= 0) { used[best] = true; a.v = spots[best]; }
-      }
-    }
-    const el = $('#count'); total = data.count_today || 0;
-    const label = () => { c.setAttribute('aria-label', t('globe_aria', { n: arcs.length })); };
+    const servers = (data.arcs || []).map(a => ({ host: a.host, country: a.country, v: toVec(a.lat, a.lon) }));
+    total = data.count_today || 0;
+    // STREAMS: one stream for every 10,000 known phishing sites (0.01%), so 149,000 sites give 15 streams.
+    // Change STREAM_RATE to have more or fewer. The streams fan out to evenly spread spots on the globe; each real
+    // server joins the stream nearest to where it is, so streams over the big hosting hubs carry many dots and the
+    // others only a few.
+    const STREAM_RATE = 0.0001;
+    const ns = Math.max(4, Math.min(60, Math.round(total * STREAM_RATE) || servers.length || 4));
+    const spots = [], turn = Math.random() * Math.PI * 2;
+    for (let i = 0; i < ns + 2; i++) { const y = 1 - (i + 0.5) / (ns + 2) * 2, r = Math.sqrt(1 - y * y), th = Math.PI * (3 - Math.sqrt(5)) * i + turn; spots.push([Math.cos(th) * r, y, Math.sin(th) * r]); }
+    const dotH = v => v[0] * home[0] + v[1] * home[1] + v[2] * home[2];
+    spots.sort((p, q) => dotH(p) - dotH(q)); spots.length = ns;   // drop the spots right next to you: their streams would be too short
+    arcs = spots.map(v => ({ v, members: [] }));
+    for (const sv of servers) { let best = arcs[0], bd = -2; for (const st of arcs) { const d = sv.v[0] * st.v[0] + sv.v[1] * st.v[1] + sv.v[2] * st.v[2]; if (d > bd) { bd = d; best = st; } } best.members.push(sv); }
+    const most = Math.max(1, ...arcs.map(st => st.members.length));
+    arcs.forEach((st, i) => {
+      const m = st.members[0] || servers[i % Math.max(1, servers.length)] || { host: '', country: '' };
+      st.host = m.host + (st.members.length > 1 ? `  +${st.members.length - 1}` : ''); st.country = m.country;
+      st.weight = Math.sqrt(st.members.length / most); st.dots = 4 + Math.round(24 * st.weight);   // concentrated streams carry more dots
+      st.speed = 2600 + (i % 5) * 380;
+    });
+    const el = $('#count');
+    const label = () => { c.setAttribute('aria-label', t('globe_aria', { n: servers.length })); };
     label();
     // the counter runs up the first time it is revealed
     const counter = el.closest('[data-at]'); let counted = false;
@@ -274,13 +300,13 @@ function globe(origin) {
     C.on('lang', () => { label(); if (counted) el.textContent = C.fmtNum(total); });
     // the newest servers, defanged so they can't be clicked by accident
     const ol = $('#globe-feed'), max = innerWidth < 860 ? 4 : 6;
-    arcs.slice(0, max).forEach((a, i) => {
+    servers.slice(0, max).forEach((a, i) => {
       const li = document.createElement('li'); li.style.setProperty('--i', i);
       const b = document.createElement('b'); b.textContent = a.host.replace(/\./g, '[.]');
       const sp = document.createElement('span'); sp.textContent = a.country || '';
       li.append(b, sp); ol.appendChild(li);
     });
-    if (!arcs.length) ol.closest('.globe-feed').remove();
+    if (!servers.length) ol.closest('.globe-feed').remove();
   }).catch(() => { $('#count').textContent = '—'; });
 }
 
