@@ -38,6 +38,9 @@ class FakeHttp:
     def post_json(self, url, *, json=None, headers=None, files=None, data=None):
         return self._answer("POST", url)
 
+    def get_head_text(self, url, *, max_bytes=4096):
+        return self._answer("HEAD-TEXT", url)
+
 
 # ---- link scanning doubles -------------------------------------------------
 from chawder_app.core import ProviderUnavailable  # noqa: E402

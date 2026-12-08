@@ -34,11 +34,30 @@ class IpGeo:
         self.http = http
         self.cache = cache
 
+    BATCH = "http://ip-api.com/batch?fields=status,query,country,city,isp,as,proxy,hosting,lat,lon"
+
     def lookup(self, ip: str) -> GeoInfo | None:
         cached = self.cache.get("ipgeo", ip)
         if cached is None:
             cached = self.http.get_json(self.ENDPOINT.format(ip=ip)) or {}
             self.cache.put("ipgeo", ip, cached, self.TTL)
+        return self._info(cached)
+
+    def lookup_many(self, ips: list[str]) -> dict[str, GeoInfo]:
+        """Locate many addresses with one request per hundred (the free batch endpoint), using the cache first."""
+        rows = {ip: self.cache.get("ipgeo", ip) for ip in dict.fromkeys(ips)}
+        missing = [ip for ip, row in rows.items() if row is None]
+        for i in range(0, len(missing), 100):
+            for row in self.http.post_json(self.BATCH, json=[{"query": ip} for ip in missing[i:i + 100]]) or []:
+                ip = row.get("query")
+                if ip in rows:
+                    rows[ip] = row
+                    self.cache.put("ipgeo", ip, row, self.TTL)
+        found = {ip: self._info(row) for ip, row in rows.items() if row}
+        return {ip: info for ip, info in found.items() if info}
+
+    @staticmethod
+    def _info(cached: dict) -> GeoInfo | None:
         if cached.get("status") != "success":
             return None
         asn = (cached.get("as") or "").split(" ")[0] or None

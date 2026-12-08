@@ -82,3 +82,36 @@ def test_blocklist_cidr(tmp_path):
     path.write_text("# header\n1.2.3.0/24\n9.9.9.9\n", encoding="utf-8")
     bl = IpBlocklist(str(path))
     assert bl.contains("1.2.3.9") and bl.contains("9.9.9.9") and not bl.contains("8.8.8.8")
+
+
+# ---- live phishing count ---------------------------------------------------------
+ARMY_HEAD = "#\n# Title: Phishing Army\n# Generated: 2026-12-08T20:00:25Z\n# Entries: 149024\n# Format: domains\nbad.example\n"
+
+
+def test_phishing_army_count_reads_entries_header(db):
+    from chawder_app.providers.reputation import PhishingArmyCount
+    http = FakeHttp({PhishingArmyCount.URL: ARMY_HEAD})
+    tally = PhishingArmyCount(http, CacheRepository(db))
+    assert tally.count() == 149024
+    assert tally.count() == 149024 and len(http.calls) == 1  # cached
+    assert http.calls[0][0] == "HEAD-TEXT"  # only the top of the 3 MB list is read
+
+
+def test_phishing_army_count_without_header_is_unavailable(db):
+    from chawder_app.providers.reputation import PhishingArmyCount
+    tally = PhishingArmyCount(FakeHttp({PhishingArmyCount.URL: "bad.example\n"}), CacheRepository(db))
+    with pytest.raises(ProviderUnavailable):
+        tally.count()
+
+
+def test_ip_geo_lookup_many_uses_one_batch_request(db):
+    from chawder_app.providers.ip_intel import IpGeo
+    rows = [{"status": "success", "query": "1.1.1.1", "country": "Australia", "lat": -33.9, "lon": 151.2},
+            {"status": "fail", "query": "10.0.0.1"}]
+    http = FakeHttp({"http://ip-api.com/batch": rows})
+    geo = IpGeo(http, CacheRepository(db))
+    found = geo.lookup_many(["1.1.1.1", "10.0.0.1"])
+    assert found["1.1.1.1"].country == "Australia" and found["1.1.1.1"].lat == -33.9 and "10.0.0.1" not in found
+    assert [m for m, _ in http.calls] == ["POST"]
+    geo.lookup_many(["1.1.1.1"])
+    assert len(http.calls) == 1  # answered from cache

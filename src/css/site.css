@@ -65,7 +65,13 @@ html{scroll-padding-top:88px;-webkit-text-size-adjust:100%}
   /* light mode: soft pools of lighter and darker paper, so the page is not one flat grey */
   background:radial-gradient(60% 55% at 12% 8%,#f1eee8 0,rgba(241,238,232,0) 70%),radial-gradient(55% 60% at 92% 28%,#d6d1c6 0,rgba(214,209,198,0) 70%),
     radial-gradient(50% 50% at 28% 78%,#dbd6cb 0,rgba(219,214,203,0) 70%),radial-gradient(60% 50% at 82% 96%,#eeebe4 0,rgba(238,235,228,0) 70%),
-    radial-gradient(40% 40% at 55% 45%,#e9e5dd 0,rgba(233,229,221,0) 70%),#e3dfd6}
+    radial-gradient(40% 40% at 55% 45%,#e9e5dd 0,rgba(233,229,221,0) 70%),
+    radial-gradient(20% 18% at 71% 62%,rgba(18,21,30,.05) 0,rgba(18,21,30,0) 100%),radial-gradient(16% 20% at 20% 34%,rgba(18,21,30,.045) 0,rgba(18,21,30,0) 100%),#e3dfd6}
+/* ...and faint patches of the same dot grid the eye and globe are made of, fading in and out at the edges */
+:root[data-theme=light] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle,rgba(18,21,30,.22) 1.1px,rgba(18,21,30,0) 1.7px) 0 0/18px 18px;
+  -webkit-mask-image:radial-gradient(34% 30% at 90% 16%,#000 0,transparent 100%),radial-gradient(26% 34% at 4% 64%,#000 0,transparent 100%),radial-gradient(30% 26% at 64% 96%,#000 0,transparent 100%);
+  mask-image:radial-gradient(34% 30% at 90% 16%,#000 0,transparent 100%),radial-gradient(26% 34% at 4% 64%,#000 0,transparent 100%),radial-gradient(30% 26% at 64% 96%,#000 0,transparent 100%)}
 body{margin:0;background:var(--night);color:var(--ink);font:16px/1.6 var(--ff);overflow-x:clip;-webkit-font-smoothing:antialiased;min-height:100vh;display:flex;flex-direction:column}
 main{flex:1;width:100%}
 img{max-width:100%;display:block}

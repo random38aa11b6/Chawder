@@ -1,11 +1,13 @@
 """Reputation sources: each one answers "is this link known to be bad?" through the same interface."""
 from __future__ import annotations
 
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
+from ..core import ProviderUnavailable
 from ..storage.repositories import CacheRepository
 
 Category = Literal["phishing", "malware", "suspicious"]
@@ -105,6 +107,33 @@ class OpenPhishFeed(ReputationSource):
             if e == target or e.split("/")[2:3] == [host]:
                 return ReputationHit(self.name, "phishing", entry)
         return None
+
+
+class PhishingArmyCount:
+    """How many phishing domains the Phishing Army community blocklist holds right now (free, no key).
+
+    The list aggregates PhishTank, OpenPhish, CERT.PL, urlscan.io and others and is rebuilt every few hours,
+    so the number moves. Only its header is read: the full list is about 3 MB."""
+
+    name = "phishing_army"
+    URL = "https://phishing.army/download/phishing_army_blocklist.txt"
+    TTL = 3 * 3600
+
+    def __init__(self, http, cache: CacheRepository) -> None:
+        self.http = http
+        self.cache = cache
+
+    def count(self) -> int:
+        cached = self.cache.get(self.name, "count")
+        if cached is not None:
+            return cached
+        head = self.http.get_head_text(self.URL, max_bytes=2048) or ""
+        match = re.search(r"^#\s*Entries:\s*(\d+)", head, re.M)
+        if not match:
+            raise ProviderUnavailable("phishing.army", "no entry count")
+        n = int(match.group(1))
+        self.cache.put(self.name, "count", n, self.TTL)
+        return n
 
 
 class SafeBrowsing(ReputationSource):

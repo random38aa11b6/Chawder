@@ -188,3 +188,31 @@ def test_analysis_id_survives_encoding(client, path):
 
 def test_analysis_id_still_rejects_junk(client):
     assert client.get("/api/scan/file/analysis/abc%253Cscript").status_code == 400
+
+
+def test_live_count_comes_from_the_phishing_army_tally(db):
+    from chawder_app.live import LiveThreatMap
+    from chawder_app.storage.repositories import CacheRepository
+    from fakes import FakeDns, FakeFeed, FakeGeo
+
+    class Tally:
+        def count(self):
+            return 149024
+
+    live = LiveThreatMap(FakeFeed(), FakeDns({"A": ["5.9.10.11"]}), FakeGeo(), CacheRepository(db), tally=Tally())
+    data = live.snapshot()
+    assert data["count_today"] == 149024 and data["count_source"] == "Phishing Army"
+
+
+def test_live_count_falls_back_to_the_feed_when_the_tally_is_down(db):
+    from chawder_app.core import ProviderUnavailable
+    from chawder_app.live import LiveThreatMap
+    from chawder_app.storage.repositories import CacheRepository
+    from fakes import FakeDns, FakeFeed, FakeGeo
+
+    class Down:
+        def count(self):
+            raise ProviderUnavailable("phishing.army", "HTTP 503")
+
+    data = LiveThreatMap(FakeFeed(), FakeDns({"A": ["5.9.10.11"]}), FakeGeo(), CacheRepository(db), tally=Down()).snapshot()
+    assert data["count_today"] == 2 and data["count_source"] == "OpenPhish"

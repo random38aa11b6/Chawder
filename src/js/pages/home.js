@@ -176,6 +176,8 @@ function globe(origin) {
     const h = project(home, L);
     if (h[2] > 0) { ctx.globalAlpha = L.alpha; ctx.fillStyle = C.palDark.mint; ctx.fillRect(h[0] - 3.5, h[1] - 3.5, 7, 7); }
     ends = [];
+    // with a hundred lines each trail is fainter, so the globe looks busy without turning into a red blur
+    const trail = arcs.length > 30 ? 0.12 : 0.22, endSz = arcs.length > 30 ? 4 : 5;
     arcs.forEach((a, i) => {
       const phase = ((now / 2600) + i * 0.137) % 1, steps = 30;
       for (let s = 0; s < steps; s++) {
@@ -183,11 +185,11 @@ function globe(origin) {
         const p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
         if (p[2] < -0.05) continue;
         const head = Math.abs(f - phase) < 0.08, sz = head ? dot * 2 : dot;
-        ctx.globalAlpha = L.alpha * (head ? 0.95 : 0.22); ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
+        ctx.globalAlpha = L.alpha * (head ? 0.95 : trail); ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
       }
       const e = project(a.v, L);
       if (e[2] > 0) {
-        const hot = hover === a, sz = hot ? 9 : 5;
+        const hot = hover === a, sz = hot ? 9 : endSz;
         ctx.globalAlpha = L.alpha; ctx.fillStyle = C.palDark.coral; ctx.fillRect(e[0] - sz / 2, e[1] - sz / 2, sz, sz);
         if (hot) { ctx.strokeStyle = C.palDark.coral; ctx.globalAlpha = 0.6; ctx.strokeRect(e[0] - 9, e[1] - 9, 18, 18); }
         ends.push([e[0], e[1], a]);

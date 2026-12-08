@@ -19,7 +19,7 @@ from ..providers.gemini import GeminiModel, LanguageModel
 from ..providers.http import HttpClient
 from ..providers.ip_intel import InternetDb, IpBlocklist, IpGeo
 from ..providers.rdap import RdapClient
-from ..providers.reputation import OpenPhishFeed, PhishingDomainList, SafeBrowsing, TopSites, VirusTotalUrlSource
+from ..providers.reputation import OpenPhishFeed, PhishingArmyCount, PhishingDomainList, SafeBrowsing, TopSites, VirusTotalUrlSource
 from ..providers.virustotal import VirusTotalClient
 from ..scanners.file import AntivirusEngine, FileScanner, VirusTotalEngine
 from ..scanners.hidden_data import HiddenDataInspector
@@ -109,7 +109,7 @@ class Container:
                  if settings.gemini_api_key else None)
         return cls.assemble(settings, db, url_scanner=url_scanner, file_engine=VirusTotalEngine(vt),
                             known_good=CirclHashLookup(http), ip_scanner=ip_scanner, model=model,
-                            live=LiveThreatMap(feed, dns, geo, cache),
+                            live=LiveThreatMap(feed, dns, geo, cache, tally=PhishingArmyCount(http, cache)),
                             explainer=TemplateExplainer.from_dir(_locales_dir(settings)))
 
     def health(self) -> dict[str, Any]:

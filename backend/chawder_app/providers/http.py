@@ -43,6 +43,23 @@ class HttpClient:
         response = self._request("GET", url, headers=headers, params=params)
         return None if response is None else response.text
 
+    def get_head_text(self, url: str, *, max_bytes: int = 4096) -> str | None:
+        """Read only the first few kilobytes of a large text file, then hang up."""
+        response = self._request("GET", url, stream=True)
+        if response is None:
+            return None
+        try:
+            chunk = b""
+            for part in response.iter_content(1024):
+                chunk += part
+                if len(chunk) >= max_bytes:
+                    break
+        except Exception as exc:  # a dropped stream counts as the source being down
+            raise ProviderUnavailable(self._host(url), type(exc).__name__) from exc
+        finally:
+            response.close()
+        return chunk.decode("utf-8", "replace")
+
     def post_json(self, url: str, *, json: Any = None, headers: dict | None = None, files: Any = None,
                   data: Any = None) -> Any:
         response = self._request("POST", url, json=json, headers=headers, files=files, data=data)
