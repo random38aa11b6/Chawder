@@ -153,7 +153,7 @@ function globe(origin) {
       if (k < 1) {
         const far = Math.max(Math.hypot(L.cx, L.cy), Math.hypot(W - L.cx, L.cy), Math.hypot(L.cx, H - L.cy), Math.hypot(W - L.cx, H - L.cy));
         const v0 = Math.min(outer * 1.04, far * 0.98), vg = ctx.createRadialGradient(L.cx, L.cy, v0, L.cx, L.cy, Math.max(far, v0 + 1));
-        vg.addColorStop(0, 'rgba(45,40,32,0)'); vg.addColorStop(0.5, 'rgba(45,40,32,.05)'); vg.addColorStop(1, 'rgba(45,40,32,.17)');
+        vg.addColorStop(0, 'rgba(45,40,32,0)'); vg.addColorStop(0.4, 'rgba(45,40,32,.08)'); vg.addColorStop(0.75, 'rgba(45,40,32,.2)'); vg.addColorStop(1, 'rgba(45,40,32,.34)');
         ctx.globalAlpha = L.alpha * (1 - k); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
       }
       // the night is space: nebulae, stars and shooting stars, only where the night has reached, drifting outward as
@@ -228,8 +228,15 @@ function globe(origin) {
         const f = s / steps, v = slerp(home, a.v, f), lift = 1 + Math.sin(f * Math.PI) * 0.22;
         const p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
         if (p[2] < -0.05) continue;
-        const head = Math.abs(f - phase) < 0.08, sz = head ? dot * 2 : dot;
-        ctx.globalAlpha = L.alpha * (head ? 0.95 : 0.22); ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
+        ctx.globalAlpha = L.alpha * 0.22; ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - dot / 2, p[1] - dot / 2, dot, dot);
+      }
+      // the bright run glides along the path at any point in between, not from one path dot to the next
+      for (let j = 0; j < 7; j++) {
+        const f = phase - j * 0.024; if (f < 0 || f > 1) continue;
+        const v = slerp(home, a.v, f), lift = 1 + Math.sin(f * Math.PI) * 0.22, p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
+        if (p[2] < -0.05) continue;
+        const sz = dot * (2.1 - j * 0.14), fade = Math.min(1, f / 0.06) * Math.min(1, (1 - f) / 0.04 + 0.2);
+        ctx.globalAlpha = L.alpha * fade * (0.95 - j * 0.11); ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
       }
       if (phase > 0.97 && prog > 0.3 && now - lastBlip > 1400) { lastBlip = now; C.sound && C.sound.play('blip'); }
       const e = project(a.v, L);
