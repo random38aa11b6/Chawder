@@ -20,6 +20,10 @@ BRANDS = ("paypal", "google", "microsoft", "apple", "facebook", "instagram", "wh
           "outlook", "office365", "icloud", "telegram", "binance", "dhl", "fedex", "fib", "asiacell", "korek",
           "zain", "fastpay", "visa", "mastercard")
 POPULAR_RANK = 50_000
+# Besides the hand-made brand list, the names of the most visited sites are guarded against one-letter
+# copies (youtude.com, youtbue.com). Only the close-copy rules apply to these, not "contains the name".
+COPY_GUARD_TOP = 1_000
+COPY_GUARD_MIN_LEN = 6
 NEW_DOMAIN_DAYS = 30
 
 
@@ -27,7 +31,9 @@ def _edit_distance_one(a: str, b: str) -> bool:
     if abs(len(a) - len(b)) > 1 or a == b:
         return False
     if len(a) == len(b):
-        return sum(x != y for x, y in zip(a, b)) == 1
+        diff = [i for i, (x, y) in enumerate(zip(a, b)) if x != y]
+        return len(diff) == 1 or (len(diff) == 2 and diff[1] == diff[0] + 1
+                                  and a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]])  # swapped pair
     short, long_ = sorted((a, b), key=len)
     return any(long_[:i] + long_[i + 1:] == short for i in range(len(long_)))
 
@@ -51,6 +57,13 @@ class UrlScanner(Scanner):
         self.auditor = auditor
         self.brands = brands
         self.audit_timeout = audit_timeout
+        top = getattr(top_sites, "top", None)
+        ranked = top(POPULAR_RANK) if top else []
+        names = {d.split(".")[0] for d in ranked[:COPY_GUARD_TOP]}
+        self.popular_names = tuple(sorted(n for n in names if len(n) >= COPY_GUARD_MIN_LEN and n.isalpha()
+                                          and n not in brands))
+        # a name that is itself well known (google.hk, mail.dk) is a real site on another ending, not a copy
+        self.known_names = frozenset(d.split(".")[0] for d in ranked)
 
     def scan(self, request: Mapping[str, Any]) -> ScanResult:
         return self.scan_url(str(request.get("url", "")), audit=bool(request.get("audit", True)))
@@ -188,6 +201,9 @@ class UrlScanner(Scanner):
                 return brand  # paypal.evil.co, paypal-secure.co
             if len(brand) >= 5 and _edit_distance_one(skeleton, brand):
                 return brand  # paypa1, gooogle
+        for name in () if main in self.known_names else self.popular_names:
+            if (skeleton == name and main != name) or _edit_distance_one(skeleton, name):
+                return name  # youtude, youtbue, yоutube with a Cyrillic о
         return None
 
     def _reputation(self, result: ScanResult, url: str, host: str) -> list[ReputationHit]:

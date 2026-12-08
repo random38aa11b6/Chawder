@@ -56,6 +56,10 @@ class TopSites:
     def rank(self, registrable_domain: str) -> int | None:
         return self._rank.get(registrable_domain.lower())
 
+    def top(self, n: int) -> list[str]:
+        """The n most visited domains, most visited first."""
+        return sorted(self._rank, key=self._rank.get)[:n]
+
 
 class PhishingDomainList(ReputationSource):
     name = "phishing_database"

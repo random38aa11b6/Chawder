@@ -127,3 +127,18 @@ def test_reputation_sources_are_asked_at_the_same_time():
     assert time.monotonic() - start < 0.6
     assert result.verdict is Verdict.KNOWN_PHISHING
     assert result.checks_run[:3] == ["a", "b", "c"]
+
+
+def test_one_letter_off_a_popular_site_is_flagged():
+    # youtube is not on the hand-made brand list; it is one of the most visited sites
+    for url in ("https://youtude.com/", "https://youtufe.com/", "https://youtbue.com/"):
+        result = make_url_scanner().scan({"url": url})
+        assert result.verdict is Verdict.SUSPICIOUS, url
+        hit = [f for f in result.findings if f.code == "brand_lookalike"]
+        assert hit and hit[0].evidence["brand"] == "youtube", url
+
+
+def test_the_popular_site_itself_is_not_flagged():
+    result = make_url_scanner().scan({"url": "https://www.youtube.com/watch?v=1"})
+    assert "brand_lookalike" not in {f.code for f in result.findings}
+    assert result.verdict is Verdict.NO_THREATS_DETECTED

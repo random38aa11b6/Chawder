@@ -69,6 +69,9 @@ class FakeTopSites:
     def rank(self, domain):
         return self.ranks.get(domain)
 
+    def top(self, n):
+        return sorted(self.ranks, key=self.ranks.get)[:n]
+
 
 class FakeRdap:
     def __init__(self, created=None, registrar="Example Registrar", error=False):
