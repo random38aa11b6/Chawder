@@ -148,6 +148,14 @@ function globe(origin) {
       // once the globe has come all the way in, the night covers the whole screen
       const full = clamp((L.grow - 0.72) / 0.28), k = full * full * (3 - 2 * full);
       if (k > 0) { ctx.globalAlpha = k; ctx.fillStyle = '#0c0f18'; ctx.fillRect(0, 0, W, H); }
+      // a soft counter-vignette: past the light ring around the night, the paper darkens a little towards the screen
+      // edges. It rides on the shadow, moving outward as the night grows, and melts away once the night fills the screen.
+      if (k < 1) {
+        const far = Math.max(Math.hypot(L.cx, L.cy), Math.hypot(W - L.cx, L.cy), Math.hypot(L.cx, H - L.cy), Math.hypot(W - L.cx, H - L.cy));
+        const v0 = Math.min(outer * 1.04, far * 0.98), vg = ctx.createRadialGradient(L.cx, L.cy, v0, L.cx, L.cy, Math.max(far, v0 + 1));
+        vg.addColorStop(0, 'rgba(45,40,32,0)'); vg.addColorStop(0.5, 'rgba(45,40,32,.05)'); vg.addColorStop(1, 'rgba(45,40,32,.17)');
+        ctx.globalAlpha = L.alpha * (1 - k); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+      }
       // the night is space: nebulae, stars and shooting stars, only where the night has reached, drifting outward as
       // the globe comes closer so the space seems to open up
       const reach = Math.hypot(W, H) * 0.8 * (0.85 + 0.35 * L.grow);
@@ -210,33 +218,25 @@ function globe(origin) {
       ctx.globalAlpha = L.alpha * (0.1 + Math.max(0, z) * 0.5); ctx.fillStyle = C.palDark.ink; ctx.fillRect(x - dot / 2, y - dot / 2, dot, dot);
     }
     const h = project(home, L);
-    if (h[2] > 0) { ctx.globalAlpha = L.alpha; ctx.fillStyle = C.palDark.mint; ctx.fillRect(h[0] - 3.5, h[1] - 3.5, 7, 7); }
+    if (h[2] > 0) { const hs = Math.max(2.5, Math.min(5, L.R / 70)); ctx.globalAlpha = L.alpha; ctx.fillStyle = C.palDark.mint; ctx.fillRect(h[0] - hs / 2, h[1] - hs / 2, hs, hs); }
     ends = [];
-    // each stream: a faint path, and a run of dots flowing along it (more dots on busier streams)
-    const endSz = 5;
+    // each stream, as in the first globe: a dotted path with a bright run of dots flowing along it
+    const mark = Math.max(2, Math.min(4.5, L.R / 80));   // small markers that shrink with the globe
     arcs.forEach((a, i) => {
-      for (let s = 0; s < 48; s++) {
-        const f = s / 48, v = slerp(home, a.v, f), lift = 1 + Math.sin(f * Math.PI) * 0.22, p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
+      const phase = ((now / 2600) + i * 0.137) % 1, steps = 30;
+      for (let s = 0; s < steps; s++) {
+        const f = s / steps, v = slerp(home, a.v, f), lift = 1 + Math.sin(f * Math.PI) * 0.22;
+        const p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
         if (p[2] < -0.05) continue;
-        ctx.globalAlpha = L.alpha * (0.12 + 0.22 * a.weight); ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - dot / 2, p[1] - dot / 2, dot, dot);
+        const head = Math.abs(f - phase) < 0.08, sz = head ? dot * 2 : dot;
+        ctx.globalAlpha = L.alpha * (head ? 0.95 : 0.22); ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
       }
-      for (let k = 0; k < a.dots; k++) {
-        const phase = ((now / a.speed) + i * 0.6180339 + k / a.dots) % 1;
-        const born = Math.min(1, phase / 0.12), fadeIn = born * born * (3 - 2 * born);
-        for (let s = 0; s < 3; s++) {   // a short comet: bright head, fading tail
-          const f = phase - s * 0.025; if (f < 0) break;
-          const v = slerp(home, a.v, f), lift = 1 + Math.sin(f * Math.PI) * 0.22, p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
-          if (p[2] < -0.05) continue;
-          const sz = s === 0 ? dot * 1.8 : dot * 1.2;
-          ctx.globalAlpha = L.alpha * fadeIn * (s === 0 ? 0.95 : 0.45 * (1 - s / 3)); ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
-        }
-        if (k === 0 && phase > 0.97 && prog > 0.3 && now - lastBlip > 1400) { lastBlip = now; C.sound && C.sound.play('blip'); }
-      }
+      if (phase > 0.97 && prog > 0.3 && now - lastBlip > 1400) { lastBlip = now; C.sound && C.sound.play('blip'); }
       const e = project(a.v, L);
       if (e[2] > 0) {
-        const hot = hover === a, sz = hot ? 9 : endSz;
+        const hot = hover === a, sz = hot ? mark * 1.8 : mark;
         ctx.globalAlpha = L.alpha; ctx.fillStyle = C.palDark.coral; ctx.fillRect(e[0] - sz / 2, e[1] - sz / 2, sz, sz);
-        if (hot) { ctx.strokeStyle = C.palDark.coral; ctx.globalAlpha = 0.6; ctx.strokeRect(e[0] - 9, e[1] - 9, 18, 18); }
+        if (hot) { ctx.strokeStyle = C.palDark.coral; ctx.globalAlpha = 0.6; ctx.strokeRect(e[0] - 8, e[1] - 8, 16, 16); }
         ends.push([e[0], e[1], a]);
       }
     });
@@ -265,9 +265,8 @@ function globe(origin) {
     const servers = (data.arcs || []).map(a => ({ host: a.host, country: a.country, v: toVec(a.lat, a.lon) }));
     total = data.count_today || 0;
     // STREAMS: one stream for every 10,000 known phishing sites (0.01%), so 149,000 sites give 15 streams.
-    // Change STREAM_RATE to have more or fewer. The streams fan out to evenly spread spots on the globe; each real
-    // server joins the stream nearest to where it is, so streams over the big hosting hubs carry many dots and the
-    // others only a few.
+    // Change STREAM_RATE to have more or fewer. The streams fan out to evenly spread spots around the globe, each
+    // to its own area; each real server is listed under the stream nearest to where it is.
     const STREAM_RATE = 0.0001;
     const ns = Math.max(4, Math.min(60, Math.round(total * STREAM_RATE) || servers.length || 4));
     const spots = [], turn = Math.random() * Math.PI * 2;
@@ -276,12 +275,9 @@ function globe(origin) {
     spots.sort((p, q) => dotH(p) - dotH(q)); spots.length = ns;   // drop the spots right next to you: their streams would be too short
     arcs = spots.map(v => ({ v, members: [] }));
     for (const sv of servers) { let best = arcs[0], bd = -2; for (const st of arcs) { const d = sv.v[0] * st.v[0] + sv.v[1] * st.v[1] + sv.v[2] * st.v[2]; if (d > bd) { bd = d; best = st; } } best.members.push(sv); }
-    const most = Math.max(1, ...arcs.map(st => st.members.length));
     arcs.forEach((st, i) => {
       const m = st.members[0] || servers[i % Math.max(1, servers.length)] || { host: '', country: '' };
       st.host = m.host + (st.members.length > 1 ? `  +${st.members.length - 1}` : ''); st.country = m.country;
-      st.weight = Math.sqrt(st.members.length / most); st.dots = 4 + Math.round(24 * st.weight);   // concentrated streams carry more dots
-      st.speed = 2600 + (i % 5) * 380;
     });
     const el = $('#count');
     const label = () => { c.setAttribute('aria-label', t('globe_aria', { n: servers.length })); };
