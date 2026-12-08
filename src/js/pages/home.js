@@ -92,7 +92,9 @@ function globe(origin) {
   const settle = f => { const k = 1.70158 * 1.2; return 1 + (k + 1) * Math.pow(f - 1, 3) + k * Math.pow(f - 1, 2); }; // overshoots a little, then lands
   const home = toVec(origin.lat, origin.lon);
   let arcs = [], W = 0, H = 0, dpr = 1, visible = false, target = 0, prog = 0, dropped = false;
-  let spin = -origin.lon * Math.PI / 180, drag = null, vel = 0, hover = null, lastBlip = 0, ends = [];
+  let spin = -origin.lon * Math.PI / 180, drag = null, vel = 0, hover = null, lastBlip = 0, ends = [], lastNow = 0;
+  // light mode: words that turn white inside the globe's shadow and ink outside it
+  const words = [...stage.querySelectorAll('h2, .globe-lede, .counter-label, .source span, .globe-feed h3, .globe-hint')];
   const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = c.clientWidth; H = c.clientHeight; c.width = W * dpr; c.height = H * dpr; };
   size(); new ResizeObserver(size).observe(c);
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { rootMargin: '200px' }).observe(stage);
@@ -117,22 +119,33 @@ function globe(origin) {
   const draw = now => {
     requestAnimationFrame(draw);
     if (!visible || document.hidden || !W) return;
-    prog += (target - prog) * (C.reduce ? 1 : 0.06);
+    // timed by the clock, not by frames, so a 120 Hz or 144 Hz screen turns it at the same speed as a 60 Hz one
+    const f = Math.min(4, lastNow ? (now - lastNow) / 16.67 : 1); lastNow = now;
+    prog += (target - prog) * (C.reduce ? 1 : 1 - Math.pow(0.94, f));
     if (!dropped && prog > 0.02) { dropped = true; C.sound && C.sound.play('whoosh'); }
     if (prog < 0.005) dropped = false;
     for (const el of reveals) el.classList.toggle('on', prog >= +el.dataset.at);
     // scrolling turns the globe; dragging adds momentum; it always drifts a little
     const scrollSpin = prog * Math.PI * 1.1;
-    if (!drag) { spin += vel; vel *= 0.94; }
-    spin += (scrollSpin - lastScrollSpin) + (C.reduce ? 0 : 0.0016); lastScrollSpin = scrollSpin;
+    if (!drag) { spin += vel * f; vel *= Math.pow(0.94, f); }
+    spin += (scrollSpin - lastScrollSpin) + (C.reduce ? 0 : 0.0016 * f); lastScrollSpin = scrollSpin;
     const L = layout(prog);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     if (C.theme() === 'light') {
       // light mode: the globe brings its own night with it, a darkness that spreads as it drops and comes closer
-      const outer = L.R * (1.45 + 1.3 * L.grow), sh = ctx.createRadialGradient(L.cx, L.cy, L.R * 0.98, L.cx, L.cy, outer);
-      // solid for most of the way, then a short fade, so words cross the grey edge quickly
-      sh.addColorStop(0, 'rgba(12,15,24,1)'); sh.addColorStop(0.5, 'rgba(12,15,24,1)'); sh.addColorStop(0.72, 'rgba(12,15,24,.6)'); sh.addColorStop(0.88, 'rgba(12,15,24,.18)'); sh.addColorStop(1, 'rgba(12,15,24,0)');
+      const inner = L.R * 0.98, outer = L.R * (1.8 + 1.9 * L.grow), sh = ctx.createRadialGradient(L.cx, L.cy, inner, L.cx, L.cy, outer);
+      sh.addColorStop(0, 'rgba(12,15,24,1)'); sh.addColorStop(0.22, 'rgba(12,15,24,.97)'); sh.addColorStop(0.5, 'rgba(12,15,24,.68)');
+      sh.addColorStop(0.75, 'rgba(12,15,24,.3)'); sh.addColorStop(0.9, 'rgba(12,15,24,.09)'); sh.addColorStop(1, 'rgba(12,15,24,0)');
       ctx.globalAlpha = L.alpha; ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+      // words switch from ink to white where the shadow is about half dark, and get a faint dark outline only near that edge
+      const cr = c.getBoundingClientRect(), gx = cr.left + L.cx, gy = cr.top + L.cy, mid = inner + (outer - inner) * 0.6 * L.alpha;
+      for (const w of words) {
+        const b = w.getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) continue;
+        const d = Math.hypot(Math.max(b.left - gx, 0, gx - b.right), Math.max(b.top - gy, 0, gy - b.bottom));
+        const far = Math.hypot(Math.max(Math.abs(b.left - gx), Math.abs(b.right - gx)), Math.max(Math.abs(b.top - gy), Math.abs(b.bottom - gy)));
+        const edge = d < mid + 90 && far > mid - 90 ? 1 : 0;
+        w.style.cssText = `--gx:${(gx - b.left).toFixed(1)}px;--gy:${(gy - b.top).toFixed(1)}px;--gm:${mid.toFixed(1)}px;--gs:${edge}`;
+      }
     }
     ctx.globalAlpha = L.alpha * 0.9;
     const halo = ctx.createRadialGradient(L.cx, L.cy, L.R * 0.6, L.cx, L.cy, L.R * 1.25);
