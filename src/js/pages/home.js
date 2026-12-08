@@ -91,6 +91,8 @@ function globe(origin) {
   const easeOut = f => 1 - Math.pow(1 - f, 3);
   const settle = f => { const k = 1.70158 * 1.2; return 1 + (k + 1) * Math.pow(f - 1, 3) + k * Math.pow(f - 1, 2); }; // overshoots a little, then lands
   const home = toVec(origin.lat, origin.lon);
+  // stars for the night the globe brings with it (light mode): spread evenly over a disc around the globe
+  const stars = Array.from({ length: matchMedia('(pointer: coarse)').matches ? 150 : 280 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.sqrt(Math.random()), s: Math.random(), tw: Math.random() * 6.28 }));
   let arcs = [], total = 0, W = 0, H = 0, dpr = 1, visible = false, target = 0, prog = 0, dropped = false;
   let spin = -origin.lon * Math.PI / 180, drag = null, vel = 0, hover = null, lastBlip = 0, ends = [], lastNow = 0;
   // light mode: words that turn white inside the globe's shadow and ink outside it
@@ -143,6 +145,19 @@ function globe(origin) {
       // once the globe has come all the way in, the night covers the whole screen
       const full = clamp((L.grow - 0.72) / 0.28), k = full * full * (3 - 2 * full);
       if (k > 0) { ctx.globalAlpha = k; ctx.fillStyle = '#0c0f18'; ctx.fillRect(0, 0, W, H); }
+      // stars: only where the night has reached, drifting outward as the globe comes closer, so the space seems to open up
+      const reach = Math.hypot(W, H) * 0.8 * (0.85 + 0.35 * L.grow);
+      ctx.fillStyle = '#f2efe8';
+      for (const st of stars) {
+        const dist = inner * 1.06 + st.r * reach, x = L.cx + Math.cos(st.a) * dist, y = L.cy + Math.sin(st.a) * dist;
+        if (x < -2 || y < -2 || x > W + 2 || y > H + 2) continue;
+        const t = (dist - inner) / (outer - inner), night = k + (1 - k) * (t > 1 ? 0 : curve(Math.max(0, t)));
+        if (night < 0.25) continue;
+        const a = L.alpha * night * night * (0.35 + 0.65 * st.s) * (0.7 + 0.3 * Math.sin(now / 900 + st.tw));
+        const sz = st.s > 0.94 ? 2 : 0.9 + st.s * 0.8;
+        ctx.globalAlpha = a; ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+        if (st.s > 0.97) { ctx.globalAlpha = a * 0.35; ctx.fillRect(x - 3, y - 0.5, 6, 1); ctx.fillRect(x - 0.5, y - 3, 1, 6); }
+      }
       // words switch from ink to white where the shadow is about half dark, and get a faint dark outline only near that edge
       const cr = c.getBoundingClientRect(), gx = cr.left + L.cx, gy = cr.top + L.cy, want = k >= 0.5 ? -1 : (0.5 - k) / (1 - k);
       // where the shadow is half dark: solve curve(t) = want along the fade
@@ -190,12 +205,13 @@ function globe(origin) {
       }
       for (let k = 0; k < pulses; k++) {
         const phase = ((now / (2400 + (i % 7) * 260)) + i * 0.6180339 + k / pulses) % 1;
-        for (let s = 0; s < 6; s++) {   // a short comet: bright head, fading tail
-          const f = phase - s * 0.028; if (f < 0) break;
+        const born = Math.min(1, phase / 0.22), fadeIn = born * born * (3 - 2 * born);   // fades in as it leaves your area, so the start is not a red knot
+        for (let s = 0; s < 4; s++) {   // a short comet: bright head, fading tail
+          const f = phase - s * 0.03; if (f < 0) break;
           const v = slerp(home, a.v, f), lift = 1 + Math.sin(f * Math.PI) * 0.22, p = project([v[0] * lift, v[1] * lift, v[2] * lift], L);
           if (p[2] < -0.05) continue;
-          const sz = s === 0 ? dot * 1.9 : dot * 1.2;
-          ctx.globalAlpha = L.alpha * (s === 0 ? 0.95 : 0.5 * (1 - s / 6)); ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
+          const sz = s === 0 ? dot * 1.8 : dot * 1.15;
+          ctx.globalAlpha = L.alpha * fadeIn * (s === 0 ? 0.9 : 0.42 * (1 - s / 4)); ctx.fillStyle = C.palDark.coral; ctx.fillRect(p[0] - sz / 2, p[1] - sz / 2, sz, sz);
         }
         if (k === 0 && phase > 0.97 && prog > 0.3 && now - lastBlip > 1400) { lastBlip = now; C.sound && C.sound.play('blip'); }
       }
@@ -230,6 +246,17 @@ function globe(origin) {
 
   API.get('/api/threats/live').then(data => {
     arcs = (data.arcs || []).slice(0, phone ? 150 : 300).map(a => ({ host: a.host, country: a.country, v: toVec(a.lat, a.lon) }));
+    // Real servers bunch up in a few hosting hubs. To show them all, each one gets its own spot on an even spread
+    // of points over the globe, the free spot nearest to where it really is, so no side is empty and none is crowded.
+    {
+      const n = arcs.length, spots = [], turn = Math.random() * Math.PI * 2, used = new Array(n).fill(false);
+      for (let i = 0; i < n; i++) { const y = 1 - (i + 0.5) / n * 2, r = Math.sqrt(1 - y * y), th = Math.PI * (3 - Math.sqrt(5)) * i + turn; spots.push([Math.cos(th) * r, y, Math.sin(th) * r]); }
+      for (const a of arcs) {
+        let best = -1, bd = -2;
+        for (let i = 0; i < n; i++) if (!used[i]) { const d = a.v[0] * spots[i][0] + a.v[1] * spots[i][1] + a.v[2] * spots[i][2]; if (d > bd) { bd = d; best = i; } }
+        if (best >= 0) { used[best] = true; a.v = spots[best]; }
+      }
+    }
     const el = $('#count'); total = data.count_today || 0;
     const label = () => { c.setAttribute('aria-label', t('globe_aria', { n: arcs.length })); };
     label();

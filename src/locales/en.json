@@ -95,7 +95,7 @@
   "home_knows_end": "Every website you visit can see this.",
   "knows_link": "Look up any IP address",
   "globe_title": "Phishing sites, live",
-  "globe_lede": "Each red line runs from your area to a server hosting one of the newest phishing sites.",
+  "globe_lede": "Each red stream stands for a server hosting one of the newest phishing sites, spread around the globe so you can see them all.",
   "globe_count": "known phishing sites, updated every few hours",
   "globe_source": "Sources: Phishing Army and OpenPhish, live",
   "globe_aria": "Globe showing {n} phishing servers",

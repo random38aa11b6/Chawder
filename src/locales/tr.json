@@ -95,7 +95,7 @@
   "home_knows_end": "Ziyaret ettiğiniz her web sitesi bunu görebilir.",
   "knows_link": "Herhangi bir IP adresini sorgulayın",
   "globe_title": "Oltalama siteleri, canlı",
-  "globe_lede": "Her kırmızı çizgi bölgenizden en yeni oltalama sitelerinden birini barındıran bir sunucuya uzanır.",
+  "globe_lede": "Her kırmızı akış, en yeni oltalama sitelerinden birini barındıran bir sunucuyu temsil eder; hepsini görebilmeniz için kürenin etrafına yayılmıştır.",
   "globe_count": "bilinen oltalama sitesi, birkaç saatte bir güncellenir",
   "globe_source": "Kaynaklar: Phishing Army ve OpenPhish, canlı",
   "globe_aria": "{n} oltalama sunucusunu gösteren küre",
